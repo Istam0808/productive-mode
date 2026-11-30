@@ -1,13 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
 import { useSyncExternalStore } from 'react';
 import { addDays, dayKey } from '@/lib/dates';
+import { getLang, LANGS, pickLang, setLang, translate, tr, type Lang, type LangSetting, type Translate } from '@/lib/i18n';
+import { toGlyph } from '@/lib/icons';
 import { uid } from '@/lib/id';
-import type { AppData, Settings, Task, TimerState } from '@/lib/types';
+import type { AppData, Habit, Settings, Task, TaskList, TimerState } from '@/lib/types';
 
 const STORAGE_KEY = 'productive-mode/data/v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
+  language: 'system',
   morningEnabled: true,
   morningTime: '09:00',
   eveningEnabled: true,
@@ -63,23 +67,20 @@ export function createDefault(withSamples = true): AppData {
   return {
     version: 1,
     lists: [
-      { id: 'inbox', name: 'Входящие', emoji: '📥', color: '#6C5CE7' },
-      { id: 'work', name: 'Работа', emoji: '💼', color: '#3B82F6' },
-      { id: 'personal', name: 'Личное', emoji: '🏠', color: '#10B981' },
+      { id: 'inbox', name: tr('list.inbox'), icon: 'inbox-arrow-down', color: '#6C5CE7' },
+      { id: 'work', name: tr('list.work'), icon: 'briefcase', color: '#3B82F6' },
+      { id: 'personal', name: tr('list.personal'), icon: 'home-heart', color: '#10B981' },
     ],
     tasks: withSamples
       ? [
-          seedTask('👋 Нажми на кружок слева, чтобы выполнить задачу', { priority: 1 }),
-          seedTask('Попробуй быстрый ввод: «Позвонить маме завтра в\u00a019:00\u00a0!\u20601»', {
-            priority: 2,
-            notes: 'Даты: сегодня, завтра, в пятницу, 15.12, через 30 минут\nВремя: в 15:00, к 9, утром, вечером\nПриоритет: !1 … !4\nСписок: #работа\nПовтор: каждый день, по будням, каждую неделю',
-          }),
-          seedTask('Запусти фокус-сессию на 25 минут 🍅', { estimate: 1, listId: 'work' }),
-          seedTask('Открой задачу, чтобы добавить подзадачи и напоминание', {
+          seedTask(tr('seed.1'), { priority: 1 }),
+          seedTask(tr('seed.2'), { priority: 2, notes: tr('seed.2.notes') }),
+          seedTask(tr('seed.3'), { estimate: 1, listId: 'work' }),
+          seedTask(tr('seed.4'), {
             dueDate: addDays(today, 1),
             subtasks: [
-              { id: uid(), title: 'Подзадача 1', done: true },
-              { id: uid(), title: 'Подзадача 2', done: false },
+              { id: uid(), title: tr('seed.sub1'), done: true },
+              { id: uid(), title: tr('seed.sub2'), done: false },
             ],
             listId: 'personal',
           }),
@@ -106,6 +107,43 @@ export function createDefault(withSamples = true): AppData {
   };
 }
 
+/* ───────────── Язык ───────────── */
+
+/** «Как в системе» → первый поддерживаемый язык из настроек устройства. */
+export function resolveLang(setting: LangSetting | undefined): Lang {
+  if (setting && setting !== 'system') return setting;
+  try {
+    return pickLang(getLocales().map((l) => l.languageCode));
+  } catch {
+    return 'en';
+  }
+}
+
+const DEFAULT_LIST_IDS = ['inbox', 'work', 'personal'] as const;
+
+/** Встроенные списки, которые пользователь не переименовывал, переводим вместе с интерфейсом. */
+function relabelLists(lists: TaskList[], lang: Lang): TaskList[] {
+  return lists.map((l) => {
+    const id = DEFAULT_LIST_IDS.find((x) => x === l.id);
+    if (!id) return l;
+    const key = `list.${id}` as const;
+    const isDefault = LANGS.some((x) => translate(x, key) === l.name);
+    const name = translate(lang, key);
+    return isDefault && l.name !== name ? { ...l, name } : l;
+  });
+}
+
+/** Выставляет язык перед каждым обновлением интерфейса. */
+function syncLang(next: AppData): AppData {
+  const lang = resolveLang(next.settings.language);
+  if (lang === getLang()) return next;
+  setLang(lang);
+  const lists = relabelLists(next.lists, lang);
+  return lists.some((l, i) => l !== next.lists[i]) ? { ...next, lists } : next;
+}
+
+setLang(resolveLang('system'));
+
 /* ───────────── Хранилище ───────────── */
 
 let data: AppData = createDefault();
@@ -130,13 +168,13 @@ function emit() {
 export function update(fn: (d: AppData) => Partial<AppData>): void {
   const patch = fn(data);
   if (!patch || Object.keys(patch).length === 0) return;
-  data = { ...data, ...patch };
+  data = syncLang({ ...data, ...patch });
   emit();
   schedulePersist();
 }
 
 export function replaceData(next: AppData): void {
-  data = next;
+  data = syncLang(next);
   emit();
   schedulePersist();
 }
@@ -160,17 +198,36 @@ export async function flush(): Promise<void> {
   }
 }
 
-function migrate(raw: Partial<AppData>): AppData {
+type Legacy<T> = T & { emoji?: string };
+
+/** Демо-задачи первой версии были с эмодзи — меняем только эти точные заголовки. */
+const LEGACY_SEED_TITLES: Record<string, string> = {
+  '👋 Нажми на кружок слева, чтобы выполнить задачу': translate('ru', 'seed.1'),
+  'Запусти фокус-сессию на 25 минут 🍅': translate('ru', 'seed.3'),
+};
+
+export function migrate(raw: Partial<AppData>): AppData {
   const def = createDefault(false);
-  const settings = { ...def.settings, ...(raw.settings ?? {}) };
+  // до появления выбора языка приложение было только на русском
+  const settings: Settings = { ...def.settings, language: raw.settings ? 'ru' : 'system', ...(raw.settings ?? {}) };
+  const lists = (raw.lists?.length ? raw.lists : def.lists).map(({ emoji, ...l }: Legacy<TaskList>) => ({
+    ...l,
+    icon: toGlyph(l.icon ?? emoji, 'folder'),
+  }));
+  const habits = (raw.habits ?? []).map(({ emoji, ...h }: Legacy<Habit>) => ({ ...h, icon: toGlyph(h.icon ?? emoji, 'star') }));
+  const sessions = (raw.sessions ?? []).map((x) => ({ ...x, tree: toGlyph(x.tree, x.success ? 'tree' : 'leaf-off') }));
+  const tasks = (raw.tasks ?? []).map((t) => (LEGACY_SEED_TITLES[t.title] ? { ...t, title: LEGACY_SEED_TITLES[t.title] } : t));
   return {
     ...def,
     ...raw,
     version: 1,
     settings,
+    lists,
+    habits,
+    sessions,
+    tasks,
     counters: { ...def.counters, ...(raw.counters ?? {}) },
     timer: { ...idleTimer('focus', settings), ...(raw.timer ?? {}) },
-    lists: raw.lists?.length ? raw.lists : def.lists,
   };
 }
 
@@ -178,7 +235,7 @@ export async function hydrate(): Promise<void> {
   if (hydrated) return;
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    data = raw ? migrate(JSON.parse(raw)) : createDefault(true);
+    data = syncLang(raw ? migrate(JSON.parse(raw)) : createDefault(true));
   } catch (e) {
     console.warn('Не удалось прочитать данные', e);
     data = createDefault(true);
@@ -195,6 +252,27 @@ export function whenHydrated(): Promise<void> {
 
 export function useData(): AppData {
   return useSyncExternalStore(subscribe, getData, getData);
+}
+
+/** Язык системы мог поменяться, пока приложение было в фоне. */
+export function refreshLang(): void {
+  const before = getLang();
+  data = syncLang(data);
+  if (getLang() !== before) {
+    emit();
+    schedulePersist();
+  }
+}
+
+/** Текущий язык; компонент перерисуется при его смене. */
+export function useLang(): Lang {
+  return useSyncExternalStore(subscribe, getLang, getLang);
+}
+
+/** Перевод в компонентах: const tr = useT(); tr('btn.save') */
+export function useT(): Translate {
+  const lang = useLang();
+  return (key, params) => translate(lang, key, params);
 }
 
 const getHydrated = () => hydrated;

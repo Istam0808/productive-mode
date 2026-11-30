@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
-import { useEffect, useReducer } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { showToast } from '@/components/Toast';
 import { dayKey } from '@/lib/dates';
+import { getLang, tr } from '@/lib/i18n';
 import {
   ACTION_DONE,
   ACTION_HABIT_DONE,
@@ -14,7 +15,7 @@ import {
   type NotificationKind,
 } from '@/lib/notifications';
 import { checkAchievements, completeTimer, snoozeTask, toggleHabit, toggleTask } from './actions';
-import { flush, getData, subscribe } from './store';
+import { flush, getData, refreshLang, subscribe } from './store';
 
 interface NotificationData {
   kind?: NotificationKind;
@@ -52,10 +53,10 @@ function handleResponse(r: Notifications.NotificationResponse) {
       const task = data.taskId ? d.tasks.find((t) => t.id === data.taskId) : undefined;
       if (r.actionIdentifier === ACTION_DONE) {
         if (task && !task.done) toggleTask(task.id);
-        else if (data.kind === 'test') showToast('Кнопки в уведомлениях работают!', '✅');
+        else if (data.kind === 'test') showToast(tr('toast.notifButtons'), 'check-circle');
       } else if (r.actionIdentifier === ACTION_SNOOZE) {
         if (task) void snoozeTask(task.id, 10);
-        else showToast('Так работает «Отложить»', '⏰');
+        else showToast(tr('toast.snoozeDemo'), 'alarm');
       } else if (task) {
         go(`/task/${task.id}`);
       }
@@ -96,9 +97,18 @@ export function useAppEngine(ready: boolean) {
     })();
 
     let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    let lang = getLang();
     const unsubscribe = subscribe(() => {
       if (syncTimer) clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => requestSync(getData()), 600);
+      syncTimer = setTimeout(() => {
+        if (lang !== getLang()) {
+          // новые подписи кнопок и каналов, затем перепланируем тексты уведомлений
+          lang = getLang();
+          void setupNotifications().catch(console.warn).then(() => requestSync(getData(), true));
+        } else {
+          requestSync(getData());
+        }
+      }, 600);
     });
 
     const tick = () => {
@@ -110,6 +120,7 @@ export function useAppEngine(ready: boolean) {
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
+        refreshLang();
         tick();
         requestSync(getData(), true);
         checkAchievements();
@@ -134,11 +145,16 @@ export function useAppEngine(ready: boolean) {
 
 /** Текущее время, обновляемое раз в interval мс (только когда active). */
 export function useNow(active: boolean, interval = 1000): number {
-  const [, force] = useReducer((x: number) => x + 1, 0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(force, interval);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, interval);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, [active, interval]);
-  return Date.now();
+  return now;
 }

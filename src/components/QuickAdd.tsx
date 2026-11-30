@@ -4,8 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { parseQuickAdd } from '@/lib/parse';
 import type { DayKey, Priority } from '@/lib/types';
 import { addList, addTask } from '@/store/actions';
-import { getData } from '@/store/store';
-import { PALETTE, useTheme } from '@/theme';
+import { getData, useT } from '@/store/store';
+import { PALETTE, radius, useTheme } from '@/theme';
+import { Glass, useGlass } from './glass';
+import { Icon3D } from './Icon3D';
 import { showToast } from './Toast';
 
 interface Defaults {
@@ -15,10 +17,12 @@ interface Defaults {
 }
 
 /** Поле быстрого добавления с разбором естественного языка: «завтра в 15:00 !1 #работа». */
-export function QuickAdd({ defaults, placeholder = 'Новая задача… «завтра в 10 !1»' }: { defaults?: Defaults; placeholder?: string }) {
+export function QuickAdd({ defaults, placeholder }: { defaults?: Defaults; placeholder?: string }) {
   const t = useTheme();
+  const tr = useT();
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
+  const glass = useGlass();
   const parsed = useMemo(() => (text.trim() ? parseQuickAdd(text) : null), [text]);
 
   const submit = () => {
@@ -30,8 +34,9 @@ export function QuickAdd({ defaults, placeholder = 'Новая задача… �
       if (found) listId = found.id;
       else {
         const title = parsed.listName.charAt(0).toUpperCase() + parsed.listName.slice(1);
-        listId = addList({ name: title, emoji: '📁', color: PALETTE[getData().lists.length % PALETTE.length] });
-        showToast(`Создан список «${title}»`, '📁');
+        const color = PALETTE[getData().lists.length % PALETTE.length];
+        listId = addList({ name: title, icon: 'folder', color });
+        showToast(tr('toast.listCreated', { name: title }), 'folder', color);
       }
     }
     addTask({
@@ -46,13 +51,15 @@ export function QuickAdd({ defaults, placeholder = 'Новая задача… �
   };
 
   return (
-    <View style={[styles.wrap, { backgroundColor: t.card, borderColor: focused ? t.primary : t.border }]}>
+    <Glass style={[styles.wrap, !glass && { borderColor: focused ? t.primary : t.border, borderWidth: focused ? 1.5 : StyleSheet.hairlineWidth }]}>
       <View style={styles.row}>
-        <Ionicons name="add-circle" size={26} color={t.primary} />
+        <View style={[styles.plus, { backgroundColor: t.primary }]}>
+          <Ionicons name="add" size={20} color="#fff" />
+        </View>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={placeholder}
+          placeholder={placeholder ?? tr('quick.placeholder')}
           placeholderTextColor={t.faint}
           style={[styles.input, { color: t.text }]}
           onSubmitEditing={submit}
@@ -62,29 +69,31 @@ export function QuickAdd({ defaults, placeholder = 'Новая задача… �
           onBlur={() => setFocused(false)}
         />
         {text.trim() ? (
-          <Pressable onPress={submit} hitSlop={8} accessibilityLabel="Добавить задачу">
-            <Ionicons name="arrow-up-circle" size={30} color={t.primary} />
+          <Pressable onPress={submit} hitSlop={8} accessibilityLabel={tr('quick.add')}>
+            <Ionicons name="arrow-up-circle" size={32} color={t.primary} />
           </Pressable>
         ) : null}
       </View>
       {parsed && parsed.chips.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="always">
           {parsed.chips.map((c) => (
-            <View key={c} style={[styles.chip, { backgroundColor: t.primarySoft }]}>
-              <Text style={[styles.chipText, { color: t.primary }]}>{c}</Text>
+            <View key={c.icon} style={[styles.chip, { backgroundColor: t.primarySoft }]}>
+              <Icon3D name={c.icon} color={t.primary} size={14} variant="glyph" />
+              <Text style={[styles.chipText, { color: t.primary }]}>{c.label}</Text>
             </View>
           ))}
         </ScrollView>
       ) : null}
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
-  chips: { gap: 6, paddingBottom: 6, paddingLeft: 34 },
-  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  wrap: { borderRadius: radius.lg, paddingLeft: 8, paddingRight: 10, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  plus: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, fontSize: 16, fontWeight: '500', paddingVertical: 10 },
+  chips: { gap: 6, paddingBottom: 6, paddingLeft: 44 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   chipText: { fontSize: 13, fontWeight: '600' },
 });

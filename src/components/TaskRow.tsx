@@ -1,15 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { memo, useRef, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { addDays, dayKey, formatDayLabel } from '@/lib/dates';
+import { tr as trNow } from '@/lib/i18n';
 import type { Task, TaskList } from '@/lib/types';
 import { deleteTask, moveTask, setTimerTask, toggleTask, updateTask } from '@/store/actions';
-import { priorityColor, useTheme } from '@/theme';
+import { useT } from '@/store/store';
+import { elevation, priorityColor, radius, useTheme } from '@/theme';
 import { showActions } from './Sheet';
 
 export function Checkbox({ done, color, onPress, size = 24 }: { done: boolean; color: string; onPress: () => void; size?: number }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const press = () => {
     Animated.sequence([
       Animated.timing(scale, { toValue: 0.75, duration: 80, useNativeDriver: true }),
@@ -43,11 +46,11 @@ export function openTaskMenu(task: Task) {
   showActions({
     title: task.title,
     actions: [
-      { label: 'На сегодня', icon: 'today-outline', onPress: () => moveTask(task.id, today) },
-      { label: 'На завтра', icon: 'sunny-outline', onPress: () => moveTask(task.id, addDays(today, 1)) },
-      { label: 'Через неделю', icon: 'calendar-outline', onPress: () => moveTask(task.id, addDays(today, 7)) },
+      { label: trNow('menu.today'), icon: 'today-outline', onPress: () => moveTask(task.id, today) },
+      { label: trNow('menu.tomorrow'), icon: 'sunny-outline', onPress: () => moveTask(task.id, addDays(today, 1)) },
+      { label: trNow('menu.nextWeek'), icon: 'calendar-outline', onPress: () => moveTask(task.id, addDays(today, 7)) },
       {
-        label: 'Начать фокус-сессию',
+        label: trNow('menu.focus'),
         icon: 'timer-outline',
         onPress: () => {
           setTimerTask(task.id);
@@ -55,17 +58,18 @@ export function openTaskMenu(task: Task) {
         },
       },
       {
-        label: 'Срочно и важно',
+        label: trNow('priority.1'),
         icon: 'flag-outline',
         onPress: () => updateTask(task.id, { priority: 1 }),
       },
-      { label: 'Удалить', icon: 'trash-outline', destructive: true, onPress: () => deleteTask(task.id) },
+      { label: trNow('btn.delete'), icon: 'trash-outline', destructive: true, onPress: () => deleteTask(task.id) },
     ],
   });
 }
 
 function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; list?: TaskList; showDate?: boolean; compact?: boolean }) {
   const t = useTheme();
+  useT(); // перерисовка при смене языка (подписи дат)
   const today = dayKey();
   const overdue = !task.done && !!task.dueDate && task.dueDate < today;
   const pColor = priorityColor(t, task.priority);
@@ -115,10 +119,13 @@ function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; li
     meta.push({
       key: 'pomo',
       node: (
-        <Text style={[styles.metaText, { color: t.sub }]}>
-          🍅 {task.pomodoros}
-          {task.estimate ? `/${task.estimate}` : ''}
-        </Text>
+        <View style={styles.meta}>
+          <Ionicons name="timer-outline" size={12} color={t.sub} />
+          <Text style={[styles.metaText, { color: t.sub }]}>
+            {task.pomodoros}
+            {task.estimate ? `/${task.estimate}` : ''}
+          </Text>
+        </View>
       ),
     });
   }
@@ -126,9 +133,12 @@ function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; li
     meta.push({
       key: 'list',
       node: (
-        <Text style={[styles.metaText, { color: list.color }]} numberOfLines={1}>
-          {list.emoji} {list.name}
-        </Text>
+        <View style={styles.meta}>
+          <MaterialCommunityIcons name={list.icon} size={13} color={list.color} />
+          <Text style={[styles.metaText, { color: list.color }]} numberOfLines={1}>
+            {list.name}
+          </Text>
+        </View>
       ),
     });
   }
@@ -140,11 +150,14 @@ function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; li
       delayLongPress={300}
       style={({ pressed }) => [
         styles.row,
-        compact && { paddingVertical: 9 },
-        { backgroundColor: pressed ? t.cardAlt : t.card, borderColor: t.border },
+        compact && { paddingVertical: 11 },
+        { backgroundColor: t.card, borderColor: t.dark ? t.border : 'transparent' },
+        !task.done && elevation(t),
+        task.done && { opacity: 0.85 },
+        pressed && styles.pressed,
       ]}
     >
-      <Checkbox done={task.done} color={task.done ? t.faint : pColor} onPress={() => toggleTask(task.id)} />
+      <Checkbox done={task.done} color={task.done ? t.faint : pColor} onPress={() => toggleTask(task.id)} size={26} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text
           style={[styles.title, { color: task.done ? t.faint : t.text }, task.done && styles.done]}
@@ -154,7 +167,7 @@ function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; li
         </Text>
         {meta.length && !task.done ? <View style={styles.metaRow}>{meta.map((m) => <View key={m.key}>{m.node}</View>)}</View> : null}
       </View>
-      {task.priority !== 4 && !task.done ? <Ionicons name="flag" size={14} color={pColor} /> : null}
+      {task.priority !== 4 && !task.done ? <View style={[styles.prio, { backgroundColor: pColor }]} /> : null}
     </Pressable>
   );
 }
@@ -165,16 +178,18 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 16,
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    borderRadius: radius.lg - 4,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  title: { fontSize: 16, fontWeight: '500', lineHeight: 21 },
+  pressed: { transform: [{ scale: 0.985 }] },
+  prio: { width: 8, height: 8, borderRadius: 4 },
+  title: { fontSize: 16, fontWeight: '600', lineHeight: 21, letterSpacing: -0.2 },
   done: { textDecorationLine: 'line-through' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  metaText: { fontSize: 12.5, fontWeight: '500' },
+  metaText: { fontSize: 13, fontWeight: '500' },
 });

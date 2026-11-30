@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { addDays, parseDay, WEEK_ORDER, WEEKDAYS_SHORT } from '@/lib/dates';
+import { addDays, parseDay, WEEK_ORDER, weekdayShort } from '@/lib/dates';
 import type { DayKey } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -40,7 +40,7 @@ export function Heatmap({ today, weeks = 17, value, color }: { today: DayKey; we
       <View style={{ gap: 3, marginRight: 2 }}>
         {WEEK_ORDER.map((d, i) => (
           <Text key={d} style={[styles.hmLabel, { color: t.faint, opacity: i % 2 === 0 ? 1 : 0 }]}>
-            {WEEKDAYS_SHORT[d]}
+            {weekdayShort(d)}
           </Text>
         ))}
       </View>

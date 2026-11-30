@@ -1,16 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { radius, useTheme } from '@/theme';
+import type { Glyph } from '@/lib/icons';
+import { elevation, font, radius, typeScale, useTheme } from '@/theme';
+import { Icon3D } from './Icon3D';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
+/** Плотная карточка контента. Тень в светлой теме, тонкая обводка в тёмной. */
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const t = useTheme();
-  const base = [styles.card, { backgroundColor: t.card, borderColor: t.border }, style];
+  const base = [styles.card, { backgroundColor: t.card, borderColor: t.dark ? t.border : 'transparent' }, elevation(t), style];
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && styles.pressed]}>
         {children}
       </Pressable>
     );
@@ -20,7 +24,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 
 export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
-  return <Text style={[styles.title, { color: t.text }, style]}>{children}</Text>;
+  return <Text style={[typeScale.largeTitle, { color: t.text }, style]}>{children}</Text>;
 }
 
 export function Label({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
@@ -28,11 +32,26 @@ export function Label({ children, style }: { children: ReactNode; style?: StyleP
   return <Text style={[styles.label, { color: t.sub }, style]}>{children}</Text>;
 }
 
-export function SectionHeader({ title, right, color }: { title: string; right?: ReactNode; color?: string }) {
+/** Небольшая надпись капсом над заголовком. */
+export function Eyebrow({ children, color, style }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle> }) {
+  const t = useTheme();
+  return <Text style={[typeScale.eyebrow, { color: color ?? t.sub }, style]}>{children}</Text>;
+}
+
+export function SectionHeader({ title, right, color, count }: { title: string; right?: ReactNode; color?: string; count?: number }) {
   const t = useTheme();
   return (
     <View style={styles.sectionHeader}>
-      <Text style={[styles.sectionTitle, { color: color ?? t.sub }]}>{title.toUpperCase()}</Text>
+      <View style={styles.sectionLeft}>
+        <Text style={[styles.sectionTitle, { color: color ?? t.text }]} numberOfLines={1}>
+          {title}
+        </Text>
+        {count !== undefined ? (
+          <View style={[styles.count, { backgroundColor: color ? `${color}1F` : t.cardAlt }]}>
+            <Text style={[styles.countText, { color: color ?? t.sub }]}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
       {right}
     </View>
   );
@@ -44,6 +63,7 @@ export function Chip({
   onPress,
   color,
   icon,
+  glyph,
   small,
 }: {
   label: string;
@@ -51,6 +71,8 @@ export function Chip({
   onPress?: () => void;
   color?: string;
   icon?: IconName;
+  /** глиф Material Design Icons (например, иконка списка) — окрашен в color */
+  glyph?: Glyph;
   small?: boolean;
 }) {
   const t = useTheme();
@@ -59,17 +81,20 @@ export function Chip({
     <Pressable
       onPress={onPress}
       hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => [
         styles.chip,
         small && styles.chipSmall,
         {
-          backgroundColor: selected ? c : t.cardAlt,
-          borderColor: selected ? c : 'transparent',
-          opacity: pressed ? 0.75 : 1,
+          backgroundColor: selected ? c : t.card,
+          borderColor: selected ? c : t.border,
         },
+        pressed && styles.pressed,
       ]}
     >
       {icon ? <Ionicons name={icon} size={small ? 13 : 15} color={selected ? '#fff' : t.sub} /> : null}
+      {glyph ? <MaterialCommunityIcons name={glyph} size={small ? 14 : 17} color={selected ? '#fff' : c} /> : null}
       <Text style={[styles.chipText, small && { fontSize: 13 }, { color: selected ? '#fff' : t.text }]}>{label}</Text>
     </Pressable>
   );
@@ -97,9 +122,17 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }, style]}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg },
+        variant === 'primary' && !t.dark && { shadowColor: t.primary, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+        disabled && { opacity: 0.4 },
+        pressed && styles.pressed,
+        style,
+      ]}
     >
-      {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      {icon ? <Ionicons name={icon} size={19} color={fg} /> : null}
       <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
     </Pressable>
   );
@@ -134,10 +167,10 @@ export function IconButton({
   );
 }
 
-export function ProgressBar({ progress, color, height = 8 }: { progress: number; color?: string; height?: number }) {
+export function ProgressBar({ progress, color, height = 8, track }: { progress: number; color?: string; height?: number; track?: string }) {
   const t = useTheme();
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: t.cardAlt, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: height, backgroundColor: track ?? t.cardAlt, overflow: 'hidden' }}>
       <View
         style={{
           width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`,
@@ -150,11 +183,23 @@ export function ProgressBar({ progress, color, height = 8 }: { progress: number;
   );
 }
 
-export function EmptyState({ emoji, title, text, children }: { emoji: string; title: string; text?: string; children?: ReactNode }) {
+export function EmptyState({
+  icon,
+  color,
+  title,
+  text,
+  children,
+}: {
+  icon: Glyph;
+  color?: string;
+  title: string;
+  text?: string;
+  children?: ReactNode;
+}) {
   const t = useTheme();
   return (
     <View style={styles.empty}>
-      <Text style={{ fontSize: 46 }}>{emoji}</Text>
+      <Icon3D name={icon} color={color ?? t.primary} size={76} style={styles.emptyIcon} />
       <Text style={[styles.emptyTitle, { color: t.text }]}>{title}</Text>
       {text ? <Text style={[styles.emptyText, { color: t.sub }]}>{text}</Text> : null}
       {children}
@@ -172,45 +217,50 @@ export function Divider() {
 }
 
 const styles = StyleSheet.create({
+  pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
   card: {
     borderRadius: radius.lg,
-    padding: 16,
+    padding: 18,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
   label: { fontSize: 13, fontWeight: '500' },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 20,
-    marginBottom: 8,
-    paddingHorizontal: 4,
+    marginTop: 28,
+    marginBottom: 12,
+    paddingHorizontal: 2,
+    gap: 12,
   },
-  sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8 },
+  sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  sectionTitle: { fontFamily: font.displaySemi, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
+  count: { minWidth: 24, height: 22, borderRadius: 11, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 36,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  chipSmall: { paddingHorizontal: 10, paddingVertical: 5 },
+  chipSmall: { paddingHorizontal: 11, height: 30 },
   chipText: { fontSize: 14, fontWeight: '600' },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: radius.md,
+    paddingHorizontal: 22,
+    minHeight: 54,
+    borderRadius: radius.pill,
   },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  buttonText: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   iconButton: { padding: 6, borderRadius: 999 },
-  empty: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24, gap: 6 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  empty: { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 24, gap: 8 },
+  emptyIcon: { marginBottom: 10 },
+  emptyTitle: { fontFamily: font.displaySemi, fontSize: 18, lineHeight: 24, textAlign: 'center', letterSpacing: -0.3 },
+  emptyText: { fontSize: 14, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
 });

@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { addDays, combine, dayKey, formatMinutes } from './dates';
+import { getLang, tr } from './i18n';
 import { habitStreak, isScheduled } from './logic';
 import type { AppData, TimerMode } from './types';
 
@@ -29,39 +31,40 @@ Notifications.setNotificationHandler({
   }),
 });
 
-let setupDone = false;
+let setupLang = '';
 
+/** Каналы Android и кнопки в уведомлениях. Перерегистрируем при смене языка. */
 export async function setupNotifications(): Promise<void> {
-  if (setupDone) return;
-  setupDone = true;
+  if (setupLang === getLang()) return;
+  setupLang = getLang();
   if (Platform.OS === 'android') {
     const common = { vibrationPattern: [0, 250, 200, 250], lightColor: '#6C5CE7' };
     await Notifications.setNotificationChannelAsync('tasks', {
-      name: 'Напоминания о задачах',
-      importance: Notifications.AndroidImportance.HIGH,
+      name: tr('notif.ch.tasks'),
+      importance: AndroidImportance.HIGH,
       ...common,
     });
     await Notifications.setNotificationChannelAsync('habits', {
-      name: 'Привычки',
-      importance: Notifications.AndroidImportance.HIGH,
+      name: tr('notif.ch.habits'),
+      importance: AndroidImportance.HIGH,
       ...common,
     });
     await Notifications.setNotificationChannelAsync('focus', {
-      name: 'Фокус-таймер',
-      importance: Notifications.AndroidImportance.MAX,
+      name: tr('notif.ch.focus'),
+      importance: AndroidImportance.MAX,
       ...common,
     });
     await Notifications.setNotificationChannelAsync('digest', {
-      name: 'План и итоги дня',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      name: tr('notif.ch.digest'),
+      importance: AndroidImportance.DEFAULT,
     });
   }
   await Notifications.setNotificationCategoryAsync(CATEGORY_TASK, [
-    { identifier: ACTION_DONE, buttonTitle: '✅ Готово', options: { opensAppToForeground: true } },
-    { identifier: ACTION_SNOOZE, buttonTitle: '⏰ Через 10 мин', options: { opensAppToForeground: true } },
+    { identifier: ACTION_DONE, buttonTitle: tr('notif.act.done'), options: { opensAppToForeground: true } },
+    { identifier: ACTION_SNOOZE, buttonTitle: tr('notif.act.snooze'), options: { opensAppToForeground: true } },
   ]);
   await Notifications.setNotificationCategoryAsync(CATEGORY_HABIT, [
-    { identifier: ACTION_HABIT_DONE, buttonTitle: '✅ Выполнено', options: { opensAppToForeground: true } },
+    { identifier: ACTION_HABIT_DONE, buttonTitle: tr('notif.act.habitDone'), options: { opensAppToForeground: true } },
   ]);
 }
 
@@ -72,7 +75,7 @@ export interface PermissionInfo {
 
 export async function getPermission(): Promise<PermissionInfo> {
   const p = await Notifications.getPermissionsAsync();
-  const provisional = p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+  const provisional = p.ios?.status === IosAuthorizationStatus.PROVISIONAL;
   return { granted: p.granted || provisional, canAskAgain: p.canAskAgain };
 }
 
@@ -114,9 +117,9 @@ interface Planned {
 }
 
 function reminderLabel(min: number): string {
-  if (min === 0) return 'Пора начинать';
-  if (min >= 1440) return `Завтра в это время`;
-  return `Через ${formatMinutes(min)}`;
+  if (min === 0) return tr('notif.startNow');
+  if (min >= 1440) return tr('notif.tomorrowSameTime');
+  return tr('notif.in', { time: formatMinutes(min) });
 }
 
 export function planNotifications(d: AppData, now = Date.now()): Planned[] {
@@ -131,8 +134,8 @@ export function planNotifications(d: AppData, now = Date.now()): Planned[] {
     const list = listName(t.listId);
     const body = [
       `${reminderLabel(t.reminder)} · ${t.dueTime}`,
-      list && list.id !== 'inbox' ? `${list.emoji} ${list.name}` : null,
-      t.subtasks.length ? `${t.subtasks.filter((s) => s.done).length}/${t.subtasks.length} подзадач` : null,
+      list && list.id !== 'inbox' ? list.name : null,
+      t.subtasks.length ? tr('count.subtasks', { done: t.subtasks.filter((s) => s.done).length, count: t.subtasks.length }) : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -140,7 +143,7 @@ export function planNotifications(d: AppData, now = Date.now()): Planned[] {
       at,
       channelId: 'tasks',
       content: {
-        title: `⏰ ${t.title}`,
+        title: t.title,
         body,
         sound: 'default',
         categoryIdentifier: CATEGORY_TASK,
@@ -161,8 +164,8 @@ export function planNotifications(d: AppData, now = Date.now()): Planned[] {
         at,
         channelId: 'habits',
         content: {
-          title: `${h.emoji} ${h.name}`,
-          body: streak > 0 ? `Серия: ${streak} 🔥 Не прерывай цепочку!` : 'Время для привычки. Маленький шаг каждый день 💪',
+          title: h.name,
+          body: streak > 0 ? tr('notif.habitStreak', { n: streak }) : tr('notif.habitStart'),
           sound: 'default',
           categoryIdentifier: CATEGORY_HABIT,
           data: { kind: 'habit', habitId: h.id, day: key },
@@ -182,10 +185,10 @@ function signature(d: AppData): string {
     .map((t) => `${t.id}|${t.title}|${t.dueDate}|${t.dueTime}|${t.reminder}|${t.listId}|${t.subtasks.length}`)
     .join(';');
   const habits = d.habits
-    .map((h) => `${h.id}|${h.name}|${h.emoji}|${h.days.join('')}|${h.reminderTime}|${h.archived}|${Object.keys(h.log).filter((k) => k >= today).join(',')}`)
+    .map((h) => `${h.id}|${h.name}|${h.days.join('')}|${h.reminderTime}|${h.archived}|${Object.keys(h.log).filter((k) => k >= today).join(',')}`)
     .join(';');
   const s = d.settings;
-  return [today, tasks, habits, s.morningEnabled, s.morningTime, s.eveningEnabled, s.eveningTime].join('#');
+  return [getLang(), today, tasks, habits, s.morningEnabled, s.morningTime, s.eveningEnabled, s.eveningTime].join('#');
 }
 
 let chain: Promise<void> = Promise.resolve();
@@ -230,11 +233,11 @@ async function doSync(d: AppData): Promise<void> {
     });
   };
   if (s.morningEnabled) {
-    await daily(s.morningTime, '☀️ План на день', 'Выбери 3 главные задачи на сегодня и начни с самой важной', 'morning');
+    await daily(s.morningTime, tr('notif.morning.title'), tr('notif.morning.body'), 'morning');
     kept++;
   }
   if (s.eveningEnabled) {
-    await daily(s.eveningTime, '🌙 Итоги дня', 'Отметь сделанное, перенеси оставшееся и закрой привычки', 'evening');
+    await daily(s.eveningTime, tr('notif.evening.title'), tr('notif.evening.body'), 'evening');
     kept++;
   }
 
@@ -258,14 +261,14 @@ export async function scheduleFocusEnd(endsAt: number, mode: TimerMode, taskTitl
       content:
         mode === 'focus'
           ? {
-              title: '🌳 Фокус-сессия завершена!',
-              body: taskTitle ? `«${taskTitle}» — отличная работа. Время для перерыва.` : 'Отличная работа! Время для перерыва.',
+              title: tr('notif.focusDone.title'),
+              body: taskTitle ? tr('notif.focusDone.bodyTask', { task: taskTitle }) : tr('notif.focusDone.body'),
               sound: 'default',
               data: { kind: 'focus' },
             }
           : {
-              title: '⏰ Перерыв окончен',
-              body: 'Возвращайся к делу — следующий помидор ждёт 🍅',
+              title: tr('notif.breakDone.title'),
+              body: tr('notif.breakDone.body'),
               sound: 'default',
               data: { kind: 'focus' },
             },
@@ -289,8 +292,8 @@ export async function cancelNotification(id: string | null): Promise<void> {
 export async function scheduleSnooze(taskId: string, title: string, minutes: number): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: `⏰ ${title}`,
-      body: 'Отложенное напоминание',
+      title,
+      body: tr('notif.snoozed'),
       sound: 'default',
       categoryIdentifier: CATEGORY_TASK,
       data: { kind: 'snooze', taskId },
@@ -304,8 +307,8 @@ export async function sendTestNotification(): Promise<boolean> {
   if (!ok) return false;
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: '🔔 Уведомления работают!',
-      body: 'Так будут выглядеть напоминания о задачах. Нажми «Готово» прямо из уведомления.',
+      title: tr('notif.test.title'),
+      body: tr('notif.test.body'),
       sound: 'default',
       categoryIdentifier: CATEGORY_TASK,
       data: { kind: 'test' },

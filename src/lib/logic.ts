@@ -1,4 +1,5 @@
-import { addDays, addMonths, dayKey, diffDays, weekday } from './dates.ts';
+import { addDays, addMonths, dayKey, weekday } from './dates.ts';
+import { tr } from './i18n.ts';
 import type { DayKey, Habit, Priority, Repeat, Task } from './types.ts';
 
 /* ───────────── Повторяющиеся задачи ───────────── */
@@ -127,21 +128,18 @@ export function xpForLevel(level: number): number {
   return 50 * level * (level - 1);
 }
 
-const TITLES: [number, string][] = [
-  [1, 'Новичок'],
-  [3, 'Ученик'],
-  [5, 'Практик'],
-  [8, 'Профи'],
-  [12, 'Мастер фокуса'],
-  [17, 'Гуру продуктивности'],
-  [25, 'Легенда'],
-];
+/** уровни, с которых начинается новое звание */
+const TITLE_LEVELS = [1, 3, 5, 8, 12, 17, 25] as const;
+
+export function levelTitle(level: number): string {
+  const from = [...TITLE_LEVELS].reverse().find((l) => level >= l) ?? 1;
+  return tr(`level.${from}`);
+}
 
 export function levelInfo(xp: number) {
   const level = Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * Math.max(0, xp)) / 50)) / 2));
   const from = xpForLevel(level);
   const to = xpForLevel(level + 1);
-  const title = [...TITLES].reverse().find(([l]) => level >= l)?.[1] ?? 'Новичок';
-  return { level, title, current: xp - from, needed: to - from, progress: (xp - from) / (to - from) };
+  return { level, title: levelTitle(level), current: xp - from, needed: to - from, progress: (xp - from) / (to - from) };
 }
 

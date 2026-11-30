@@ -1,7 +1,9 @@
 import { Share } from 'react-native';
 import { showToast } from '@/components/Toast';
-import { ACHIEVEMENTS } from '@/lib/achievements';
-import { addDays, dayKey, formatDayLabel, plural } from '@/lib/dates';
+import { achievementTitle, ACHIEVEMENTS } from '@/lib/achievements';
+import { addDays, dayKey, formatDayLabel, formatMinutes } from '@/lib/dates';
+import { tr } from '@/lib/i18n';
+import { TREE_COLORS, TREE_ICONS, WILTED_ICON } from '@/lib/icons';
 import * as fb from '@/lib/feedback';
 import { uid } from '@/lib/id';
 import { canFreezeYesterday, habitStreak, levelInfo, nextDueDate, taskXp } from '@/lib/logic';
@@ -27,7 +29,7 @@ function gainXp(amount: number): void {
   const after = levelInfo(getData().xp).level;
   if (after > before) {
     update((d) => ({ freezes: Math.min(3, d.freezes + 1) }));
-    setTimeout(() => showToast(`Уровень ${after}! +1 заморозка серии 🧊`, '🎉'), 400);
+    setTimeout(() => showToast(tr('toast.levelUp', { n: after }), 'party-popper', '#F59E0B'), 400);
     fb.success();
   }
 }
@@ -38,7 +40,7 @@ export function checkAchievements(): void {
   if (!fresh.length) return;
   const now = Date.now();
   update((s) => ({ achievements: { ...s.achievements, ...Object.fromEntries(fresh.map((a) => [a.id, now])) } }));
-  fresh.forEach((a, i) => setTimeout(() => showToast(`Достижение: ${a.title}`, a.emoji), 900 + i * 2200));
+  fresh.forEach((a, i) => setTimeout(() => showToast(tr('toast.achievement', { title: achievementTitle(a) }), a.icon, a.color), 900 + i * 2200));
 }
 
 const mapTask = (d: AppData, id: string, fn: (t: Task) => Task) => d.tasks.map((t) => (t.id === id ? fn(t) : t));
@@ -126,14 +128,14 @@ export function toggleTask(id: string): void {
       daily: bumpDaily(s, today, { tasks: 1 }),
       counters,
     }));
-    showToast(`+${xp} XP · дальше: ${formatDayLabel(next).toLowerCase()}`, '🔁');
+    showToast(tr('toast.repeatNext', { xp, when: formatDayLabel(next).toLowerCase() }), 'repeat', '#8B5CF6');
   } else {
     update((s) => ({
       tasks: mapTask(s, id, (x) => ({ ...x, done: true, completedAt: Date.now(), xpAwarded: xp })),
       daily: bumpDaily(s, today, { tasks: 1 }),
       counters,
     }));
-    showToast(`+${xp} XP`, '✅');
+    showToast(tr('toast.xp', { xp }), 'check-bold', '#12A15A');
   }
   fb.success();
   gainXp(xp);
@@ -153,7 +155,7 @@ export function moveTask(id: string, dueDate: DayKey | null): void {
   const t = getData().tasks.find((x) => x.id === id);
   updateTask(id, { dueDate, ...(dueDate ? {} : { dueTime: null, reminder: null }) });
   fb.tap();
-  if (t) showToast(dueDate ? `Перенесено: ${formatDayLabel(dueDate).toLowerCase()}` : 'Без даты', '📅');
+  if (t) showToast(dueDate ? tr('toast.moved', { when: formatDayLabel(dueDate).toLowerCase() }) : tr('date.noDate'), 'calendar-arrow-right', '#3B82F6');
 }
 
 export function moveOverdueToToday(): void {
@@ -161,14 +163,14 @@ export function moveOverdueToToday(): void {
   const n = getData().tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
   update((d) => ({ tasks: d.tasks.map((t) => (!t.done && t.dueDate && t.dueDate < today ? { ...t, dueDate: today } : t)) }));
   fb.success();
-  showToast(`${n} ${plural(n, 'задача перенесена', 'задачи перенесены', 'задач перенесено')} на сегодня`, '📅');
+  showToast(tr('toast.movedToday', { count: n }), 'calendar-today', '#3B82F6');
 }
 
 export async function snoozeTask(id: string, minutes = 10): Promise<void> {
   const t = getData().tasks.find((x) => x.id === id);
   if (!t) return;
   await scheduleSnooze(t.id, t.title, minutes);
-  showToast(`Напомню через ${minutes} минут`, '⏰');
+  showToast(tr('toast.snooze', { time: formatMinutes(minutes) }), 'alarm', '#F59E0B');
 }
 
 /* ───────────── Списки ───────────── */
@@ -193,7 +195,7 @@ export function deleteList(id: string): void {
 
 /* ───────────── Привычки ───────────── */
 
-export type NewHabit = Pick<Habit, 'name' | 'emoji' | 'color' | 'days' | 'reminderTime'>;
+export type NewHabit = Pick<Habit, 'name' | 'icon' | 'color' | 'days' | 'reminderTime'>;
 
 export function addHabit(h: NewHabit): string {
   const id = uid();
@@ -232,8 +234,8 @@ export function toggleHabit(id: string, key: DayKey = dayKey()): void {
   fb.success();
   const today = dayKey();
   const streak = habitStreak({ ...h, log }, today);
-  if (key === today && streak > 1) showToast(`${h.name}: ${streak} ${plural(streak, 'день', 'дня', 'дней')} подряд`, '🔥');
-  else showToast('+5 XP', h.emoji);
+  if (key === today && streak > 1) showToast(tr('toast.habitStreak', { name: h.name, days: tr('date.days', { count: streak }) }), 'fire', '#F97316');
+  else showToast(tr('toast.xp', { xp: 5 }), h.icon, h.color);
   checkAchievements();
 }
 
@@ -248,12 +250,10 @@ export function freezeYesterday(id: string): void {
     habits: s.habits.map((x) => (x.id === id ? { ...x, frozen: { ...x.frozen, [y]: true } } : x)),
   }));
   fb.success();
-  showToast('Серия спасена заморозкой', '🧊');
+  showToast(tr('toast.freezeSaved'), 'snowflake', '#0EA5E9');
 }
 
 /* ───────────── Фокус-таймер (Помодоро + «Лес») ───────────── */
-
-export const TREES = ['🌳', '🌲', '🌴', '🌵', '🎄', '🌸', '🌻', '🍀', '🌷', '🍄'];
 
 export function setTimerMode(mode: TimerMode): void {
   const d = getData();
@@ -281,7 +281,7 @@ export async function startTimer(): Promise<void> {
   const remaining = t.paused ? t.remainingSec : t.durationSec;
   const endsAt = Date.now() + remaining * 1000;
   update((s) => ({
-    timer: { ...s.timer, running: true, paused: false, endsAt, startedAt: t.paused ? t.startedAt : Date.now(), notificationId: null },
+    timer: { ...s.timer, running: true, paused: false, endsAt, remainingSec: remaining, startedAt: t.paused ? t.startedAt : Date.now(), notificationId: null },
   }));
   fb.impact();
   const task = t.taskId ? d.tasks.find((x) => x.id === t.taskId) : undefined;
@@ -312,11 +312,11 @@ export function stopTimer(): void {
       update((s) => ({
         sessions: [
           ...s.sessions,
-          { id: uid(), startedAt: t.startedAt, endedAt: Date.now(), minutes, taskId: t.taskId, success: false, tree: '🥀' },
+          { id: uid(), startedAt: t.startedAt, endedAt: Date.now(), minutes, taskId: t.taskId, success: false, tree: WILTED_ICON },
         ].slice(-3000),
       }));
     }
-    showToast('Растение завяло… В следующий раз получится!', '🥀');
+    showToast(tr('toast.wilted'), WILTED_ICON, '#9CA3AF');
     fb.warning();
   }
   update((s) => ({ timer: idleTimer('focus', s.settings, t.taskId) }));
@@ -328,7 +328,8 @@ export function completeTimer(): void {
   if (!t.running) return;
   if (t.mode === 'focus') {
     const minutes = Math.round(t.durationSec / 60);
-    const tree = TREES[Math.floor(Math.random() * TREES.length)];
+    const treeIndex = Math.floor(Math.random() * TREE_ICONS.length);
+    const tree = TREE_ICONS[treeIndex];
     const cycle = d.focusCycle + 1;
     const nextMode: TimerMode = cycle % Math.max(1, d.settings.longEvery) === 0 ? 'long' : 'short';
     const key = dayKey(new Date(t.endsAt));
@@ -343,14 +344,14 @@ export function completeTimer(): void {
       tasks: t.taskId ? mapTask(s, t.taskId, (x) => ({ ...x, pomodoros: x.pomodoros + 1 })) : s.tasks,
       timer: idleTimer(nextMode, s.settings, t.taskId),
     }));
-    showToast(`Дерево выросло! +${minutes * 2} XP`, tree);
+    showToast(tr('toast.treeGrown', { xp: minutes * 2 }), tree, TREE_COLORS[treeIndex]);
     fb.success();
     gainXp(minutes * 2);
     checkAchievements();
     if (getData().settings.autoStartBreak) void startTimer();
   } else {
     update((s) => ({ timer: idleTimer('focus', s.settings, t.taskId) }));
-    showToast('Перерыв окончен — вперёд!', '💪');
+    showToast(tr('toast.breakOver'), 'arm-flex', '#F97316');
     fb.success();
   }
 }
@@ -374,10 +375,12 @@ export function updateSettings(patch: Partial<Settings>): void {
 
 export async function resetAllData(): Promise<void> {
   await cancelAll();
-  replaceData(createDefault(false));
+  const fresh = createDefault(false);
+  // язык интерфейса сохраняем — сброс касается только данных
+  replaceData({ ...fresh, settings: { ...fresh.settings, language: getData().settings.language } });
   requestSync(getData(), true);
 }
 
 export async function exportData(): Promise<void> {
-  await Share.share({ message: JSON.stringify(getData(), null, 2), title: 'Productive — резервная копия' });
+  await Share.share({ message: JSON.stringify(getData(), null, 2), title: tr('export.title') });
 }

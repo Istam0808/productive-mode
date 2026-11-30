@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Glyph } from '@/lib/icons';
 import { useTheme } from '@/theme';
+import { Icon3D } from './Icon3D';
 
 interface ToastItem {
   id: number;
   text: string;
-  emoji?: string;
+  icon?: Glyph;
+  color?: string;
 }
 
 let counter = 0;
 const listeners = new Set<(t: ToastItem) => void>();
 
 /** Короткое всплывающее сообщение внутри приложения (XP, достижения, подсказки). */
-export function showToast(text: string, emoji?: string): void {
-  const item = { id: ++counter, text, emoji };
+export function showToast(text: string, icon?: Glyph, color?: string): void {
+  const item = { id: ++counter, text, icon, color };
   listeners.forEach((l) => l(item));
 }
 
@@ -23,7 +26,7 @@ export function ToastHost() {
   const insets = useSafeAreaInsets();
   const [queue, setQueue] = useState<ToastItem[]>([]);
   const current = queue[0];
-  const anim = useRef(new Animated.Value(0)).current;
+  const [anim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const l = (t: ToastItem) => setQueue((q) => [...q.slice(-3), t]);
@@ -41,7 +44,7 @@ export function ToastHost() {
       Animated.delay(1700),
       Animated.timing(anim, { toValue: 0, duration: 220, useNativeDriver: true }),
     ]).start(() => setQueue((q) => q.slice(1)));
-  }, [current?.id]);
+  }, [current, anim]);
 
   if (!current) return null;
   return (
@@ -51,13 +54,14 @@ export function ToastHost() {
           styles.toast,
           {
             top: insets.top + 8,
+            paddingLeft: current.icon ? 8 : 18,
             backgroundColor: theme.dark ? '#2B2B36' : '#1C1C24',
             opacity: anim,
             transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) }, { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
           },
         ]}
       >
-        {current.emoji ? <Text style={styles.emoji}>{current.emoji}</Text> : null}
+        {current.icon ? <Icon3D name={current.icon} color={current.color ?? theme.primary} size={28} /> : null}
         <Text style={styles.text} numberOfLines={2}>
           {current.text}
         </Text>
@@ -72,8 +76,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingLeft: 8,
+    paddingRight: 18,
+    paddingVertical: 8,
+    minHeight: 44,
     borderRadius: 999,
     maxWidth: '90%',
     shadowColor: '#000',
@@ -82,6 +88,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  emoji: { fontSize: 18 },
   text: { color: '#fff', fontSize: 15, fontWeight: '600', flexShrink: 1 },
 });

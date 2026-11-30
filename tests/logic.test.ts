@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuickAdd } from '../src/lib/parse.ts';
 import { bestStreak, canFreezeYesterday, habitStreak, levelInfo, nextDueDate } from '../src/lib/logic.ts';
-import { addDays, plural } from '../src/lib/dates.ts';
+import { addDays, formatDayLabel, formatRange } from '../src/lib/dates.ts';
+import { pickLang, setLang, translate } from '../src/lib/i18n.ts';
+import { toGlyph } from '../src/lib/icons.ts';
+import { STRINGS } from '../src/lib/locales/index.ts';
 import type { Habit } from '../src/lib/types.ts';
 
 // Понедельник, 30 ноября 2026, 10:00
@@ -61,7 +64,7 @@ test('повторяющиеся задачи переходят на будущ
 
 function habit(log: string[], frozen: string[] = [], days = [0, 1, 2, 3, 4, 5, 6]): Habit {
   return {
-    id: 'h', name: 'Вода', emoji: '💧', color: '#000', days, reminderTime: null,
+    id: 'h', name: 'Вода', icon: 'water', color: '#000', days, reminderTime: null,
     log: Object.fromEntries(log.map((k) => [k, true])),
     frozen: Object.fromEntries(frozen.map((k) => [k, true])),
     createdAt: new Date(2026, 10, 1).getTime(), archived: false,
@@ -94,13 +97,119 @@ test('заморозка доступна только для вчерашнег
   assert.equal(canFreezeYesterday(habit([]), today), false);
 });
 
-test('уровни и склонения', () => {
+test('уровни', () => {
+  setLang('ru');
   assert.equal(levelInfo(0).level, 1);
   assert.equal(levelInfo(99).level, 1);
   assert.equal(levelInfo(100).level, 2);
   assert.equal(levelInfo(1000).level, 5);
-  assert.equal(plural(1, 'задача', 'задачи', 'задач'), 'задача');
-  assert.equal(plural(3, 'задача', 'задачи', 'задач'), 'задачи');
-  assert.equal(plural(11, 'задача', 'задачи', 'задач'), 'задач');
-  assert.equal(plural(21, 'задача', 'задачи', 'задач'), 'задача');
+  assert.equal(levelInfo(1000).title, 'Практик');
+  setLang('en');
+  assert.equal(levelInfo(1000).title, 'Practitioner');
+  setLang('uz');
+  assert.equal(levelInfo(1000).title, 'Amaliyotchi');
+  setLang('ru');
+});
+
+/* ───────────── Переводы ───────────── */
+
+test('переводы: склонения по числу', () => {
+  assert.equal(translate('ru', 'count.tasks', { count: 1 }), '1 задача');
+  assert.equal(translate('ru', 'count.tasks', { count: 3 }), '3 задачи');
+  assert.equal(translate('ru', 'count.tasks', { count: 11 }), '11 задач');
+  assert.equal(translate('ru', 'count.tasks', { count: 21 }), '21 задача');
+  assert.equal(translate('en', 'count.tasks', { count: 1 }), '1 task');
+  assert.equal(translate('en', 'count.tasks', { count: 5 }), '5 tasks');
+  assert.equal(translate('uz', 'count.tasks', { count: 5 }), '5 ta vazifa');
+  assert.equal(translate('en', 'level.label', { n: 4 }), 'Level 4');
+});
+
+test('переводы: у каждой строки есть все три языка без эмодзи', () => {
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{23F0}]/u;
+  for (const [key, entry] of Object.entries(STRINGS)) {
+    for (const lang of ['ru', 'uz', 'en'] as const) {
+      const v = (entry as Record<string, unknown>)[lang];
+      assert.ok(v, `${key}: нет перевода ${lang}`);
+      assert.ok(!emoji.test(JSON.stringify(v)), `${key}/${lang}: эмодзи в тексте`);
+    }
+    // узбекская латиница: апострофы только ʻ и ʼ
+    assert.ok(!/[oOgG]['‘’]/.test(JSON.stringify((entry as Record<string, unknown>).uz)), `${key}: узбекский апостроф`);
+  }
+});
+
+test('переводы: язык системы', () => {
+  assert.equal(pickLang(['uz', 'ru']), 'uz');
+  assert.equal(pickLang(['de', 'en']), 'en');
+  assert.equal(pickLang(['fr']), 'en');
+  assert.equal(pickLang(['ru-RU']), 'ru');
+});
+
+test('переводы: даты на трёх языках', () => {
+  const today = '2026-11-30';
+  setLang('en');
+  assert.equal(formatDayLabel('2026-12-01', today), 'Tomorrow');
+  assert.equal(formatDayLabel('2026-12-04', today), 'Friday');
+  assert.equal(formatDayLabel('2026-12-15', today), 'December 15');
+  assert.equal(formatRange(new Date(2026, 10, 30), new Date(2026, 11, 6)), 'November 30 – December 6');
+  setLang('uz');
+  assert.equal(formatDayLabel('2026-12-01', today), 'Ertaga');
+  assert.equal(formatDayLabel('2026-12-15', today), '15-dekabr');
+  assert.equal(formatRange(new Date(2026, 11, 1), new Date(2026, 11, 7)), '1–7-dekabr');
+  setLang('ru');
+  assert.equal(formatDayLabel('2026-12-04', today), 'Пятница');
+  assert.equal(formatRange(new Date(2026, 11, 1), new Date(2026, 11, 7)), '1 – 7 декабря');
+});
+
+test('эмодзи из старых данных становятся иконками', () => {
+  assert.equal(toGlyph('💧', 'star'), 'water');
+  assert.equal(toGlyph('✍️', 'star'), 'pencil');
+  assert.equal(toGlyph('briefcase', 'star'), 'briefcase');
+  assert.equal(toGlyph('🦄', 'star'), 'star');
+  assert.equal(toGlyph(undefined, 'folder'), 'folder');
+});
+
+/* ───────────── Быстрый ввод на английском и узбекском ───────────── */
+
+test('quick add (en): tomorrow at 7pm, priority, list, repeat', () => {
+  const p = parseQuickAdd('Call mom tomorrow at 7pm !1 #personal every week', NOW);
+  assert.equal(p.title, 'Call mom');
+  assert.equal(p.dueDate, '2026-12-01');
+  assert.equal(p.dueTime, '19:00');
+  assert.equal(p.priority, 1);
+  assert.equal(p.listName, 'personal');
+  assert.equal(p.repeat, 'weekly');
+});
+
+test('quick add (en): weekday, month names, relative', () => {
+  assert.equal(parseQuickAdd('Gym on friday', NOW).dueDate, '2026-12-04');
+  assert.equal(parseQuickAdd('Dentist december 15th', NOW).dueDate, '2026-12-15');
+  assert.equal(parseQuickAdd('Pay rent 3 jan', NOW).dueDate, '2027-01-03');
+  const r = parseQuickAdd('Check oven in 30 minutes', NOW);
+  assert.equal(r.title, 'Check oven');
+  assert.equal(r.dueTime, '10:30');
+  assert.equal(parseQuickAdd('Plan trip next week', NOW).dueDate, '2026-12-07');
+  assert.equal(parseQuickAdd('Report tonight', NOW).dueTime, '19:00');
+  assert.equal(parseQuickAdd('Standup daily at 9:30am', NOW).repeat, 'daily');
+  assert.equal(parseQuickAdd('Standup daily at 9:30am', NOW).dueTime, '09:30');
+});
+
+test('quick add (en): plain words stay in the title', () => {
+  const p = parseQuickAdd('Buy a monday.com subscription', NOW);
+  assert.equal(p.title, 'Buy a monday.com subscription');
+  assert.equal(parseQuickAdd('Read about May', NOW).dueDate, null);
+});
+
+test('tezkor kiritish (uz): ertaga soat 19:00 da, har kuni', () => {
+  const p = parseQuickAdd('Onamga qoʻngʻiroq ertaga soat 19:00 da !2 #shaxsiy', NOW);
+  assert.equal(p.title, 'Onamga qoʻngʻiroq');
+  assert.equal(p.dueDate, '2026-12-01');
+  assert.equal(p.dueTime, '19:00');
+  assert.equal(p.priority, 2);
+  assert.equal(p.listName, 'shaxsiy');
+  assert.equal(parseQuickAdd('Yugurish har kuni', NOW).repeat, 'daily');
+  assert.equal(parseQuickAdd('Hisobot juma kuni', NOW).dueDate, '2026-12-04');
+  assert.equal(parseQuickAdd('Uchrashuv 3-yanvar', NOW).dueDate, '2027-01-03');
+  assert.equal(parseQuickAdd('Choy 30 daqiqadan keyin', NOW).dueTime, '10:30');
+  assert.equal(parseQuickAdd('Kitob kechqurun', NOW).dueTime, '19:00');
+  assert.equal(parseQuickAdd('Sayohat indinga', NOW).dueDate, '2026-12-02');
 });

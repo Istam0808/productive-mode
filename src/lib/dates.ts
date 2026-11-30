@@ -1,17 +1,70 @@
+import { getLang, tr, type Lang } from './i18n.ts';
 import type { DayKey } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Русские названия месяцев — нужны и для разбора быстрого ввода. */
 export const MONTHS_GEN = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
 ];
-export const MONTHS = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
-];
-export const WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-export const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+interface DateWords {
+  /** месяц в форме «30 ноября» / «November 30» / «30-noyabr» */
+  monthsGen: string[];
+  weekdays: string[];
+  weekdaysShort: string[];
+}
+
+const DATE_WORDS: Record<Lang, DateWords> = {
+  ru: {
+    monthsGen: MONTHS_GEN,
+    weekdays: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'],
+    weekdaysShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+  },
+  uz: {
+    monthsGen: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    weekdays: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'],
+    weekdaysShort: ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'],
+  },
+  en: {
+    monthsGen: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  },
+};
+
+/** Название дня недели (0 — воскресенье) на текущем языке, с маленькой буквы для ru/uz. */
+export function weekdayName(wd: number): string {
+  return DATE_WORDS[getLang()].weekdays[wd];
+}
+
+export function weekdayShort(wd: number): string {
+  return DATE_WORDS[getLang()].weekdaysShort[wd];
+}
+
+/** «30 ноября» · «November 30» · «30-noyabr» */
+export function dayMonth(day: number, month: number): string {
+  const lang = getLang();
+  const m = DATE_WORDS[lang].monthsGen[month];
+  if (lang === 'en') return `${m} ${day}`;
+  if (lang === 'uz') return `${day}-${m}`;
+  return `${day} ${m}`;
+}
+
+/** «30 ноября – 6 декабря», «1 – 7 декабря» (и аналоги на других языках). */
+export function formatRange(a: Date, b: Date): string {
+  const lang = getLang();
+  if (a.getTime() === b.getTime()) return dayMonth(a.getDate(), a.getMonth());
+  if (a.getMonth() === b.getMonth()) {
+    const m = DATE_WORDS[lang].monthsGen[b.getMonth()];
+    if (lang === 'en') return `${m} ${a.getDate()} – ${b.getDate()}`;
+    if (lang === 'uz') return `${a.getDate()}–${b.getDate()}-${m}`;
+    return `${a.getDate()} – ${b.getDate()} ${m}`;
+  }
+  return `${dayMonth(a.getDate(), a.getMonth())} – ${dayMonth(b.getDate(), b.getMonth())}`;
+}
+
 /** порядок дней недели в UI: с понедельника */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -73,41 +126,31 @@ export function capitalize(s: string): string {
 /** Сегодня / Завтра / Пятница / 15 декабря */
 export function formatDayLabel(key: DayKey, today: DayKey = dayKey()): string {
   const diff = diffDays(key, today);
-  if (diff === 0) return 'Сегодня';
-  if (diff === 1) return 'Завтра';
-  if (diff === -1) return 'Вчера';
-  if (diff > 1 && diff < 7) return capitalize(WEEKDAYS[weekday(key)]);
+  if (diff === 0) return tr('date.today');
+  if (diff === 1) return tr('date.tomorrow');
+  if (diff === -1) return tr('date.yesterday');
+  if (diff > 1 && diff < 7) return capitalize(weekdayName(weekday(key)));
   const d = parseDay(key);
   const sameYear = d.getFullYear() === parseDay(today).getFullYear();
-  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${sameYear ? '' : ` ${d.getFullYear()}`}`;
+  return `${dayMonth(d.getDate(), d.getMonth())}${sameYear ? '' : ` ${d.getFullYear()}`}`;
 }
 
 /** Понедельник, 30 ноября */
 export function formatLongDate(d: Date = new Date()): string {
-  return `${capitalize(WEEKDAYS[d.getDay()])}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
-}
-
-/** Русское склонение: plural(5, 'задача', 'задачи', 'задач') */
-export function plural(n: number, one: string, few: string, many: string): string {
-  const a = Math.abs(n) % 100;
-  const b = a % 10;
-  if (a > 10 && a < 20) return many;
-  if (b > 1 && b < 5) return few;
-  if (b === 1) return one;
-  return many;
+  return `${capitalize(weekdayName(d.getDay()))}, ${dayMonth(d.getDate(), d.getMonth())}`;
 }
 
 export function formatMinutes(min: number): string {
-  if (min < 60) return `${min} мин`;
+  if (min < 60) return tr('date.min', { n: min });
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} ч ${m} мин` : `${h} ч`;
+  return m ? tr('date.hoursMin', { h, m }) : tr('date.hours', { h });
 }
 
 export function greeting(d: Date = new Date()): string {
   const h = d.getHours();
-  if (h < 5) return 'Доброй ночи';
-  if (h < 12) return 'Доброе утро';
-  if (h < 18) return 'Добрый день';
-  return 'Добрый вечер';
+  if (h < 5) return tr('greet.night');
+  if (h < 12) return tr('greet.morning');
+  if (h < 18) return tr('greet.day');
+  return tr('greet.evening');
 }

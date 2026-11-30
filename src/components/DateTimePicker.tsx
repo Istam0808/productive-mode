@@ -2,7 +2,10 @@ import RNDateTimePicker, { DateTimePickerAndroid } from '@react-native-community
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLang, useT } from '@/store/store';
 import { useTheme } from '@/theme';
+
+const LOCALE = { ru: 'ru-RU', uz: 'uz-UZ', en: 'en-US' } as const;
 
 type Mode = 'date' | 'time';
 interface Request {
@@ -34,6 +37,8 @@ export function useDateTimePicker() {
 
 function IOSPicker({ req, onClose }: { req: Request; onClose: () => void }) {
   const t = useTheme();
+  const tr = useT();
+  const lang = useLang();
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(req.value);
   return (
@@ -42,9 +47,9 @@ function IOSPicker({ req, onClose }: { req: Request; onClose: () => void }) {
         <Pressable style={[styles.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.header}>
             <Pressable onPress={onClose} hitSlop={10}>
-              <Text style={[styles.btn, { color: t.sub }]}>Отмена</Text>
+              <Text style={[styles.btn, { color: t.sub }]}>{tr('btn.cancel')}</Text>
             </Pressable>
-            <Text style={[styles.title, { color: t.text }]}>{req.mode === 'date' ? 'Дата' : 'Время'}</Text>
+            <Text style={[styles.title, { color: t.text }]}>{req.mode === 'date' ? tr('picker.date') : tr('picker.time')}</Text>
             <Pressable
               onPress={() => {
                 req.onPick(value);
@@ -52,14 +57,14 @@ function IOSPicker({ req, onClose }: { req: Request; onClose: () => void }) {
               }}
               hitSlop={10}
             >
-              <Text style={[styles.btn, { color: t.primary, fontWeight: '700' }]}>Готово</Text>
+              <Text style={[styles.btn, { color: t.primary, fontWeight: '700' }]}>{tr('btn.done')}</Text>
             </Pressable>
           </View>
           <RNDateTimePicker
             value={value}
             mode={req.mode}
             display={req.mode === 'date' ? 'inline' : 'spinner'}
-            locale="ru-RU"
+            locale={LOCALE[lang]}
             is24Hour
             minuteInterval={5}
             accentColor={t.primary}

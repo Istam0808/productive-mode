@@ -1,25 +1,30 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassButton, Segmented } from '@/components/glass';
+import { Icon3D } from '@/components/Icon3D';
 import { QuickAdd } from '@/components/QuickAdd';
+import { Screen, ScreenHeader } from '@/components/Screen';
 import { showActions } from '@/components/Sheet';
 import { Checkbox, TaskRow } from '@/components/TaskRow';
 import { Button, Chip, EmptyState, IconButton, SectionHeader } from '@/components/ui';
 import { addDays, dayKey, formatDayLabel } from '@/lib/dates';
+import { tr as trNow } from '@/lib/i18n';
+import { LIST_ICONS, type Glyph } from '@/lib/icons';
 import { sortTasks } from '@/lib/logic';
 import type { Task, TaskList } from '@/lib/types';
 import { addList, deleteList, deleteTask, toggleTask, updateList, updateTask } from '@/store/actions';
-import { useData } from '@/store/store';
-import { PALETTE, priorityColor, QUADRANTS, useTheme } from '@/theme';
+import { useData, useT } from '@/store/store';
+import { elevation, font, PALETTE, priorityColor, QUADRANTS, radius, useTheme } from '@/theme';
 
 type Filter = 'all' | 'upcoming' | 'nodate' | 'done' | string;
 
 export default function TasksScreen() {
   const t = useTheme();
+  const tr = useT();
   const d = useData();
-  const insets = useSafeAreaInsets();
   const [view, setView] = useState<'list' | 'matrix'>('list');
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -41,7 +46,7 @@ export default function TasksScreen() {
   }, [d.tasks, filter, query, listFilter]);
 
   const groups = useMemo(() => {
-    if (filter === 'done') return [{ key: 'done', title: `Выполнено · ${visible.length}`, items: visible }];
+    if (filter === 'done') return [{ key: 'done', title: tr('today.done'), items: visible, color: t.success }];
     const out: { key: string; title: string; items: Task[]; color?: string }[] = [];
     const push = (key: string, title: string, item: Task, color?: string) => {
       let g = out.find((x) => x.key === key);
@@ -53,109 +58,129 @@ export default function TasksScreen() {
     };
     const weekEnd = addDays(today, 7);
     for (const task of visible) {
-      if (!task.dueDate) push('nodate', 'Без даты', task);
-      else if (task.dueDate < today) push('overdue', 'Просрочено', task, t.danger);
+      if (!task.dueDate) push('nodate', tr('date.noDate'), task);
+      else if (task.dueDate < today) push('overdue', tr('today.overdue'), task, t.danger);
       else if (filter === 'upcoming' || task.dueDate <= weekEnd) push(task.dueDate, formatDayLabel(task.dueDate, today), task, task.dueDate === today ? t.success : undefined);
-      else push('later', 'Позже', task);
+      else push('later', tr('tasks.later'), task);
     }
-    return out.map((g) => ({ ...g, title: `${g.title} · ${g.items.length}` }));
-  }, [visible, filter, today, t]);
+    return out;
+  }, [visible, filter, today, t, tr]);
 
   const clearDone = () => {
     const n = d.tasks.filter((x) => x.done).length;
     if (!n) return;
-    Alert.alert('Очистить выполненные?', `Будет удалено задач: ${n}. Это нельзя отменить.`, [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Удалить', style: 'destructive', onPress: () => d.tasks.filter((x) => x.done).forEach((x) => deleteTask(x.id)) },
+    Alert.alert(tr('tasks.clear.title'), tr('tasks.clear.text', { n }), [
+      { text: tr('btn.cancel'), style: 'cancel' },
+      { text: tr('btn.delete'), style: 'destructive', onPress: () => d.tasks.filter((x) => x.done).forEach((x) => deleteTask(x.id)) },
     ]);
   };
 
+  const openCount = d.tasks.filter((x) => !x.done).length;
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 110 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: t.text }]}>Задачи</Text>
-          <View style={[styles.segment, { backgroundColor: t.cardAlt }]}>
-            {(['list', 'matrix'] as const).map((v) => (
-              <Pressable key={v} onPress={() => setView(v)} style={[styles.segBtn, view === v && { backgroundColor: t.card }]}>
-                <Ionicons name={v === 'list' ? 'list' : 'grid'} size={16} color={view === v ? t.primary : t.sub} />
-                <Text style={[styles.segText, { color: view === v ? t.text : t.sub }]}>{v === 'list' ? 'Список' : 'Матрица'}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
+    <>
+      <Screen aurora="tasks">
+        <ScreenHeader
+          eyebrow={tr('tasks.open', { count: openCount })}
+          title={tr('tab.tasks')}
+          actions={
+            <GlassButton
+              icon="add"
+              tint={t.primary}
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: 'new', list: listFilter ?? '' } })}
+              label={tr('btn.newTask')}
+            />
+          }
+        >
+          <Segmented
+            style={styles.segment}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'list', label: tr('tasks.view.list'), icon: 'list' },
+              { value: 'matrix', label: tr('tasks.view.matrix'), icon: 'grid' },
+            ]}
+          />
+        </ScreenHeader>
 
         {view === 'matrix' ? (
           <Matrix tasks={d.tasks.filter((x) => !x.done)} />
         ) : (
           <>
-            <View style={[styles.search, { backgroundColor: t.cardAlt }]}>
-              <Ionicons name="search" size={17} color={t.faint} />
+            <View style={[styles.search, { backgroundColor: t.card, borderColor: t.border }]}>
+              <Ionicons name="search" size={18} color={t.faint} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Поиск задач"
+                placeholder={tr('tasks.search')}
                 placeholderTextColor={t.faint}
                 style={[styles.searchInput, { color: t.text }]}
                 clearButtonMode="while-editing"
               />
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-              <Chip label="Все" selected={filter === 'all'} onPress={() => setFilter('all')} />
-              <Chip label="Предстоящие" icon="calendar-outline" selected={filter === 'upcoming'} onPress={() => setFilter('upcoming')} />
-              <Chip label="Без даты" icon="file-tray-outline" selected={filter === 'nodate'} onPress={() => setFilter('nodate')} />
-              <Chip label="Выполнено" icon="checkmark-done" selected={filter === 'done'} onPress={() => setFilter('done')} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+              <Chip label={tr('btn.all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+              <Chip label={tr('tasks.f.upcoming')} icon="calendar-outline" selected={filter === 'upcoming'} onPress={() => setFilter('upcoming')} />
+              <Chip label={tr('date.noDate')} icon="file-tray-outline" selected={filter === 'nodate'} onPress={() => setFilter('nodate')} />
+              <Chip label={tr('today.done')} icon="checkmark-done" selected={filter === 'done'} onPress={() => setFilter('done')} />
             </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
               {d.lists.map((l) => {
                 const count = d.tasks.filter((x) => !x.done && x.listId === l.id).length;
                 const key = `list:${l.id}`;
+                const on = filter === key;
                 return (
                   <Pressable
                     key={l.id}
-                    onPress={() => setFilter(filter === key ? 'all' : key)}
+                    onPress={() => setFilter(on ? 'all' : key)}
                     onLongPress={() => setEditingList(l)}
-                    style={[styles.listChip, { backgroundColor: filter === key ? l.color : t.card, borderColor: filter === key ? l.color : t.border }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    style={({ pressed }) => [
+                      styles.listChip,
+                      { backgroundColor: on ? l.color : t.card, borderColor: on ? l.color : t.border },
+                      pressed && { transform: [{ scale: 0.97 }] },
+                    ]}
                   >
-                    <Text style={{ fontSize: 15 }}>{l.emoji}</Text>
-                    <Text style={[styles.listChipText, { color: filter === key ? '#fff' : t.text }]}>{l.name}</Text>
-                    <Text style={[styles.listChipCount, { color: filter === key ? '#ffffffcc' : t.faint }]}>{count}</Text>
+                    <MaterialCommunityIcons name={l.icon} size={17} color={on ? '#fff' : l.color} />
+                    <Text style={[styles.listChipText, { color: on ? '#fff' : t.text }]}>{l.name}</Text>
+                    <View style={[styles.listChipCount, { backgroundColor: on ? '#ffffff33' : `${l.color}1F` }]}>
+                      <Text style={[styles.listChipCountText, { color: on ? '#fff' : l.color }]}>{count}</Text>
+                    </View>
                   </Pressable>
                 );
               })}
-              <Pressable onPress={() => setEditingList('new')} style={[styles.listChip, { borderColor: t.border, borderStyle: 'dashed' }]}>
+              <Pressable onPress={() => setEditingList('new')} style={[styles.listChip, { borderColor: t.primary, borderStyle: 'dashed' }]}>
                 <Ionicons name="add" size={16} color={t.primary} />
-                <Text style={[styles.listChipText, { color: t.primary }]}>Список</Text>
+                <Text style={[styles.listChipText, { color: t.primary }]}>{tr('tasks.view.list')}</Text>
               </Pressable>
             </ScrollView>
 
             {filter !== 'done' ? (
-              <View style={{ marginTop: 4 }}>
+              <View style={{ marginTop: 8 }}>
                 <QuickAdd defaults={{ listId: listFilter ?? undefined, dueDate: filter === 'upcoming' ? today : null }} />
               </View>
             ) : null}
 
             {groups.length === 0 ? (
               <EmptyState
-                emoji={filter === 'done' ? '🗂️' : '✨'}
-                title={query ? 'Ничего не найдено' : filter === 'done' ? 'Пока ничего не выполнено' : 'Здесь пусто'}
-                text={query ? 'Попробуй другой запрос' : 'Добавь задачу — используй «завтра», «в 15:00», «!1», «#список»'}
+                icon={query ? 'magnify' : filter === 'done' ? 'archive-check' : 'star-four-points'}
+                color={query ? '#64748B' : filter === 'done' ? '#12A15A' : '#8B5CF6'}
+                title={query ? tr('tasks.empty.search') : filter === 'done' ? tr('tasks.empty.done') : tr('tasks.empty.title')}
+                text={query ? tr('tasks.empty.searchText') : tr('tasks.empty.text')}
               />
             ) : (
               groups.map((g) => (
                 <View key={g.key}>
                   <SectionHeader
                     title={g.title}
+                    count={g.items.length}
                     color={g.color}
                     right={
                       g.key === 'done' ? (
                         <Pressable onPress={clearDone} hitSlop={8}>
-                          <Text style={{ color: t.danger, fontWeight: '600' }}>Очистить</Text>
+                          <Text style={{ color: t.danger, fontWeight: '600', fontSize: 15 }}>{tr('tasks.clear')}</Text>
                         </Pressable>
                       ) : undefined
                     }
@@ -168,15 +193,7 @@ export default function TasksScreen() {
             )}
           </>
         )}
-      </ScrollView>
-
-      <Pressable
-        onPress={() => router.push({ pathname: '/task/[id]', params: { id: 'new', list: listFilter ?? '' } })}
-        style={({ pressed }) => [styles.fab, { backgroundColor: t.primary, opacity: pressed ? 0.85 : 1 }]}
-        accessibilityLabel="Новая задача"
-      >
-        <Ionicons name="add" size={30} color="#fff" />
-      </Pressable>
+      </Screen>
 
       {editingList ? (
         <ListEditor
@@ -185,7 +202,7 @@ export default function TasksScreen() {
           onDeleted={() => setFilter('all')}
         />
       ) : null}
-    </View>
+    </>
   );
 }
 
@@ -193,11 +210,13 @@ export default function TasksScreen() {
 
 function Matrix({ tasks }: { tasks: Task[] }) {
   const t = useTheme();
+  const tr = useT();
   const moveTo = (task: Task) =>
     showActions({
-      title: `Переместить «${task.title}»`,
+      title: tr('matrix.move', { title: task.title }),
       actions: QUADRANTS.filter((q) => q.priority !== task.priority).map((q) => ({
-        label: `${q.emoji} ${q.title}`,
+        label: tr(`quad.${q.priority}.title`),
+        icon: q.priority === 1 ? 'flame-outline' : q.priority === 2 ? 'locate-outline' : q.priority === 3 ? 'flash-outline' : 'file-tray-outline',
         onPress: () => updateTask(task.id, { priority: q.priority }),
       })),
     });
@@ -205,17 +224,21 @@ function Matrix({ tasks }: { tasks: Task[] }) {
   return (
     <View>
       <Text style={[styles.matrixHint, { color: t.sub }]}>
-        Матрица Эйзенхауэра: решай, что делать сейчас, что запланировать, а что отложить. Удерживай задачу, чтобы переместить её.
+        {tr('matrix.hint')}
       </Text>
       <View style={styles.grid}>
         {QUADRANTS.map((q) => {
           const items = tasks.filter((x) => x.priority === q.priority).sort(sortTasks);
           const c = priorityColor(t, q.priority);
+          const title = tr(`quad.${q.priority}.title`);
           return (
-            <View key={q.priority} style={[styles.quad, { backgroundColor: t.card, borderColor: t.border }]}>
+            <View
+              key={q.priority}
+              style={[styles.quad, { backgroundColor: t.card }, elevation(t), t.dark && { borderColor: t.border, borderWidth: StyleSheet.hairlineWidth }]}
+            >
               <View style={[styles.quadHeader, { backgroundColor: `${c}1f` }]}>
                 <View style={styles.quadTop}>
-                  <Text style={{ fontSize: 18 }}>{q.emoji}</Text>
+                  <Icon3D name={q.icon} color={c} size={28} />
                   <View style={[styles.quadCount, { backgroundColor: c }]}>
                     <Text style={styles.quadCountText}>{items.length}</Text>
                   </View>
@@ -225,18 +248,18 @@ function Matrix({ tasks }: { tasks: Task[] }) {
                     size={24}
                     color={c}
                     onPress={() => router.push({ pathname: '/task/[id]', params: { id: 'new', priority: String(q.priority) } })}
-                    label={`Добавить в «${q.title}»`}
+                    label={tr('matrix.addTo', { title })}
                   />
                 </View>
                 <Text style={[styles.quadTitle, { color: c }]} numberOfLines={2}>
-                  {q.title}
+                  {title}
                 </Text>
                 <Text style={[styles.quadHint, { color: t.sub }]} numberOfLines={1}>
-                  {q.hint}
+                  {tr(`quad.${q.priority}.hint`)}
                 </Text>
               </View>
               <View style={{ padding: 8, gap: 2 }}>
-                {items.length === 0 ? <Text style={[styles.quadEmpty, { color: t.faint }]}>Пусто</Text> : null}
+                {items.length === 0 ? <Text style={[styles.quadEmpty, { color: t.faint }]}>{tr('matrix.empty')}</Text> : null}
                 {items.slice(0, 8).map((task) => (
                   <Pressable
                     key={task.id}
@@ -250,7 +273,7 @@ function Matrix({ tasks }: { tasks: Task[] }) {
                     </Text>
                   </Pressable>
                 ))}
-                {items.length > 8 ? <Text style={[styles.quadEmpty, { color: t.sub }]}>ещё {items.length - 8}…</Text> : null}
+                {items.length > 8 ? <Text style={[styles.quadEmpty, { color: t.sub }]}>{tr('matrix.more', { n: items.length - 8 })}</Text> : null}
               </View>
             </View>
           );
@@ -262,18 +285,17 @@ function Matrix({ tasks }: { tasks: Task[] }) {
 
 /* ───────────── Редактор списка ───────────── */
 
-const LIST_EMOJI = ['📥', '💼', '🏠', '📚', '🛒', '💪', '💡', '🎯', '✈️', '💰', '🎨', '❤️', '🧠', '📁', '🎮', '🌱'];
-
 function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClose: () => void; onDeleted: () => void }) {
   const t = useTheme();
+  const tr = useT();
   const [name, setName] = useState(list?.name ?? '');
-  const [emoji, setEmoji] = useState(list?.emoji ?? '📁');
+  const [icon, setIcon] = useState<Glyph>(list?.icon ?? 'folder');
   const [color, setColor] = useState(list?.color ?? PALETTE[1]);
 
   const save = () => {
     if (!name.trim()) return;
-    if (list) updateList(list.id, { name: name.trim(), emoji, color });
-    else addList({ name: name.trim(), emoji, color });
+    if (list) updateList(list.id, { name: name.trim(), icon, color });
+    else addList({ name: name.trim(), icon, color });
     onClose();
   };
 
@@ -281,20 +303,20 @@ function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClo
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={[styles.dialog, { backgroundColor: t.card }]}>
-          <Text style={[styles.dialogTitle, { color: t.text }]}>{list ? 'Список' : 'Новый список'}</Text>
+          <Text style={[styles.dialogTitle, { color: t.text }]}>{list ? tr('tasks.view.list') : tr('list.new')}</Text>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="Название"
+            placeholder={tr('list.namePh')}
             placeholderTextColor={t.faint}
             autoFocus
             style={[styles.dialogInput, { color: t.text, backgroundColor: t.cardAlt }]}
             onSubmitEditing={save}
           />
           <View style={styles.emojiGrid}>
-            {LIST_EMOJI.map((e) => (
-              <Pressable key={e} onPress={() => setEmoji(e)} style={[styles.emojiCell, emoji === e && { backgroundColor: t.primarySoft }]}>
-                <Text style={{ fontSize: 22 }}>{e}</Text>
+            {LIST_ICONS.map((e) => (
+              <Pressable key={e} onPress={() => setIcon(e)} style={styles.emojiCell} accessibilityRole="button" accessibilityState={{ selected: icon === e }}>
+                <Icon3D name={e} color={color} size={40} variant={icon === e ? 'solid' : 'soft'} muted={icon !== e} />
               </Pressable>
             ))}
           </View>
@@ -303,17 +325,17 @@ function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClo
               <Pressable key={c} onPress={() => setColor(c)} style={[styles.color, { backgroundColor: c }, color === c && styles.colorOn]} />
             ))}
           </View>
-          <Button title="Сохранить" onPress={save} disabled={!name.trim()} />
+          <Button title={tr('btn.save')} onPress={save} disabled={!name.trim()} />
           {list && list.id !== 'inbox' ? (
             <Button
-              title="Удалить список"
+              title={tr('list.delete')}
               variant="danger"
               style={{ marginTop: 8 }}
               onPress={() =>
-                Alert.alert('Удалить список?', 'Задачи из него переместятся во «Входящие».', [
-                  { text: 'Отмена', style: 'cancel' },
+                Alert.alert(tr('list.delete.title'), tr('list.delete.text', { inbox: trNow('list.inbox') }), [
+                  { text: tr('btn.cancel'), style: 'cancel' },
                   {
-                    text: 'Удалить',
+                    text: tr('btn.delete'),
                     style: 'destructive',
                     onPress: () => {
                       deleteList(list.id);
@@ -332,52 +354,34 @@ function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClo
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  segment: { flexDirection: 'row', borderRadius: 12, padding: 3 },
-  segBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-  segText: { fontSize: 13, fontWeight: '700' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 12 },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
-  chips: { gap: 8, paddingVertical: 6 },
-  listChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
+  segment: { alignSelf: 'flex-start', marginTop: 4 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, height: 46 },
+  searchInput: { flex: 1, fontSize: 16, fontWeight: '500', paddingVertical: 0 },
+  chipScroll: { marginHorizontal: -20 },
+  chips: { gap: 8, paddingVertical: 6, paddingHorizontal: 20 },
+  listChip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 12, paddingRight: 8, height: 40, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
   listChipText: { fontSize: 14, fontWeight: '600' },
-  listChipCount: { fontSize: 13, fontWeight: '600' },
-  matrixHint: { fontSize: 13, lineHeight: 18, marginBottom: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  quad: { width: '48.5%', minHeight: 200, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  quadHeader: { paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8, gap: 1 },
+  listChipCount: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  listChipCountText: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  matrixHint: { fontSize: 14, lineHeight: 20, marginBottom: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  quad: { width: '48%', minHeight: 210, borderRadius: radius.lg },
+  quadHeader: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 2, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   quadTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  quadCount: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  quadCount: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   quadCountText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  quadTitle: { fontSize: 14, fontWeight: '800' },
-  quadHint: { fontSize: 11, fontWeight: '500' },
+  quadTitle: { fontFamily: font.displaySemi, fontSize: 13.5, lineHeight: 18 },
+  quadHint: { fontSize: 12, fontWeight: '500' },
   quadEmpty: { fontSize: 13, padding: 6 },
-  quadItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 8 },
+  quadItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, paddingHorizontal: 4, borderRadius: 10 },
   quadItemText: { flex: 1, fontSize: 13.5, fontWeight: '500' },
-  fab: {
-    position: 'absolute',
-    right: 18,
-    bottom: 18,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#6C5CE7',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
-  dialog: { borderRadius: 24, padding: 20, gap: 14 },
-  dialogTitle: { fontSize: 20, fontWeight: '800' },
-  dialogInput: { fontSize: 17, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12 },
-  emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  emojiCell: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  dialog: { borderRadius: radius.xl, padding: 22, gap: 14 },
+  dialogTitle: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.5 },
+  dialogInput: { fontSize: 17, paddingHorizontal: 16, paddingVertical: 13, borderRadius: radius.md },
+  emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  emojiCell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   colors: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  color: { width: 30, height: 30, borderRadius: 15 },
+  color: { width: 32, height: 32, borderRadius: 16 },
   colorOn: { borderWidth: 3, borderColor: '#fff', transform: [{ scale: 1.15 }] },
 });
-

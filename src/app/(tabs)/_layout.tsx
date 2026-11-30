@@ -1,31 +1,45 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router/js-tabs';
-import type { ColorValue } from 'react-native';
-import type { IconName } from '@/components/ui';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useT } from '@/store/store';
 import { useTheme } from '@/theme';
 
-const icon =
-  (on: IconName, off: IconName) =>
-  ({ color, focused }: { color: ColorValue; focused: boolean }) => <Ionicons name={focused ? on : off} size={24} color={color as string} />;
-
+/**
+ * Нижняя панель — системная: на iOS 26 это настоящий Liquid Glass (UITabBar) — стекло преломляет
+ * контент под собой и сжимается в «капсулу» при прокрутке вниз. На Android — Material 3 навигация.
+ */
 export default function TabsLayout() {
   const t = useTheme();
+  const tr = useT();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: t.primary,
-        tabBarInactiveTintColor: t.faint,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        sceneStyle: { backgroundColor: t.bg },
-      }}
+    <NativeTabs
+      tintColor={t.primary}
+      minimizeBehavior="onScrollDown"
+      iconColor={{ default: t.sub, selected: t.primary }}
+      labelStyle={{ default: { color: t.sub }, selected: { color: t.primary } }}
+      backgroundColor={t.card}
+      indicatorColor={t.primarySoft}
+      rippleColor={t.primarySoft}
+      labelVisibilityMode="labeled"
     >
-      <Tabs.Screen name="index" options={{ title: 'Сегодня', tabBarIcon: icon('sunny', 'sunny-outline') }} />
-      <Tabs.Screen name="tasks" options={{ title: 'Задачи', tabBarIcon: icon('checkbox', 'checkbox-outline') }} />
-      <Tabs.Screen name="focus" options={{ title: 'Фокус', tabBarIcon: icon('timer', 'timer-outline') }} />
-      <Tabs.Screen name="habits" options={{ title: 'Привычки', tabBarIcon: icon('flame', 'flame-outline') }} />
-      <Tabs.Screen name="progress" options={{ title: 'Прогресс', tabBarIcon: icon('stats-chart', 'stats-chart-outline') }} />
-    </Tabs>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="wb_sunny" />
+        <NativeTabs.Trigger.Label>{tr('tab.today')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="week">
+        <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} md="calendar_month" />
+        <NativeTabs.Trigger.Label>{tr('tab.week')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tasks">
+        <NativeTabs.Trigger.Icon sf={{ default: 'checklist', selected: 'checklist.checked' }} md="task_alt" />
+        <NativeTabs.Trigger.Label>{tr('tab.tasks')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="focus">
+        <NativeTabs.Trigger.Icon sf={{ default: 'timer', selected: 'timer' }} md="timer" />
+        <NativeTabs.Trigger.Label>{tr('tab.focus')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="habits">
+        <NativeTabs.Trigger.Icon sf={{ default: 'flame', selected: 'flame.fill' }} md="local_fire_department" />
+        <NativeTabs.Trigger.Label>{tr('tab.habits')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

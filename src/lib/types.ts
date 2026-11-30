@@ -1,3 +1,6 @@
+import type { Glyph } from './icons.ts';
+import type { LangSetting } from './i18n.ts';
+
 export type DayKey = string; // YYYY-MM-DD (локальное время)
 
 /** 1 — срочно и важно, 2 — важно, 3 — срочно, 4 — без приоритета (матрица Эйзенхауэра) */
@@ -33,14 +36,15 @@ export interface Task {
 export interface TaskList {
   id: string;
   name: string;
-  emoji: string;
+  /** глиф Material Design Icons */
+  icon: Glyph;
   color: string;
 }
 
 export interface Habit {
   id: string;
   name: string;
-  emoji: string;
+  icon: Glyph;
   color: string;
   /** дни недели: 0 — воскресенье … 6 — суббота */
   days: number[];
@@ -58,7 +62,8 @@ export interface FocusSession {
   minutes: number;
   taskId: string | null;
   success: boolean;
-  tree: string;
+  /** какое дерево выросло (глиф) */
+  tree: Glyph;
 }
 
 export type TimerMode = 'focus' | 'short' | 'long';
@@ -96,6 +101,8 @@ export interface Counters {
 
 export interface Settings {
   name: string;
+  /** язык интерфейса: ru, uz, en или как в системе */
+  language: LangSetting;
   morningEnabled: boolean;
   morningTime: string;
   eveningEnabled: boolean;
