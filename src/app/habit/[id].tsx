@@ -5,12 +5,13 @@ import { Heatmap } from '@/components/Charts';
 import { useDateTimePicker } from '@/components/DateTimePicker';
 import { Icon3D } from '@/components/Icon3D';
 import { Button, Card, Chip, EmptyState, Row, SectionHeader } from '@/components/ui';
-import { combine, dayKey, timeOf, WEEK_ORDER, weekdayShort } from '@/lib/dates';
+import { combine, timeOf, WEEK_ORDER, weekdayShort } from '@/lib/dates';
 import { HABIT_ICONS, type IconName } from '@/lib/icons';
 import { bestStreak, completionRate, habitStreak } from '@/lib/logic';
 import type { Habit } from '@/lib/types';
 import { addHabit, deleteHabit, updateHabit } from '@/store/actions';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { font, PALETTE, useTheme } from '@/theme';
 
 type Draft = Pick<Habit, 'name' | 'icon' | 'color' | 'days' | 'reminderTime'>;
@@ -25,6 +26,7 @@ export default function HabitEditor() {
   const tr = useT();
   const d = useData();
   const picker = useDateTimePicker();
+  const today = useToday();
   const isNew = id === 'new';
   const existing = isNew ? undefined : d.habits.find((h) => h.id === id);
   const [draft, setDraft] = useState<Draft>(() =>
@@ -40,9 +42,12 @@ export default function HabitEditor() {
   }
 
   const set = (patch: Partial<Draft>) => {
-    const next = { ...draft, ...patch };
-    setDraft(next);
-    if (existing) updateHabit(existing.id, next);
+    setDraft((prev) => ({ ...prev, ...patch }));
+    if (!existing) return;
+    // пишем только правку; пустое название не сохраняем — останется последнее непустое
+    const name = patch.name?.trim();
+    if (name === '') return;
+    updateHabit(existing.id, name === undefined ? patch : { ...patch, name });
   };
 
   const save = () => {
@@ -55,7 +60,6 @@ export default function HabitEditor() {
     if (days.length) set({ days });
   };
 
-  const today = dayKey();
   const live = existing ? d.habits.find((h) => h.id === existing.id) ?? existing : undefined;
 
   return (

@@ -7,12 +7,13 @@ import { Icon3D } from '@/components/Icon3D';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen, ScreenHeader } from '@/components/Screen';
 import { Card, EmptyState, SectionHeader } from '@/components/ui';
-import { addDays, dayKey, parseDay, weekdayShort } from '@/lib/dates';
+import { addDays, parseDay, weekdayShort } from '@/lib/dates';
 import { LANGS, translate, type StringKey } from '@/lib/i18n';
 import { bestStreak, canFreezeYesterday, habitStreak, isScheduled } from '@/lib/logic';
 import type { Habit } from '@/lib/types';
 import { addHabit, freezeYesterday, toggleHabit, type NewHabit } from '@/store/actions';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { AURORA, font, radius, typeScale, useTheme } from '@/theme';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -32,7 +33,7 @@ export default function HabitsScreen() {
   const t = useTheme();
   const tr = useT();
   const d = useData();
-  const today = dayKey();
+  const today = useToday();
   const habits = d.habits.filter((h) => !h.archived);
   const scheduledToday = habits.filter((h) => isScheduled(h, today));
   const doneToday = scheduledToday.filter((h) => h.log[today]).length;

@@ -194,4 +194,21 @@ export const lib = {
   'seed.4': { ru: 'Открой задачу, чтобы добавить подзадачи и напоминание', uz: 'Kichik vazifa va eslatma qoʻshish uchun vazifani oching', en: 'Open a task to add subtasks and a reminder' },
   'seed.sub1': { ru: 'Подзадача 1', uz: '1-kichik vazifa', en: 'Subtask 1' },
   'seed.sub2': { ru: 'Подзадача 2', uz: '2-kichik vazifa', en: 'Subtask 2' },
+  /* хранилище */
+  'storage.title': { ru: 'Проблема с данными', uz: 'Maʼlumotlar bilan muammo', en: 'Problem with your data' },
+  'storage.read': {
+    ru: 'Не удалось прочитать сохранённые данные. Они не тронуты, но изменения сейчас не сохранятся — перезапустите приложение.',
+    uz: 'Saqlangan maʼlumotlarni oʻqib boʻlmadi. Ular joyida, lekin hozirgi oʻzgarishlar saqlanmaydi — ilovani qayta ishga tushiring.',
+    en: 'Couldn’t read your saved data. It hasn’t been touched, but changes won’t be saved for now — please restart the app.',
+  },
+  'storage.corrupt': {
+    ru: 'Сохранённые данные повреждены, поэтому приложение начато заново. Копия старых данных осталась на устройстве.',
+    uz: 'Saqlangan maʼlumotlar buzilgan, shuning uchun ilova boshidan boshlandi. Eski maʼlumotlar nusxasi qurilmada qoldi.',
+    en: 'Your saved data was damaged, so the app started fresh. A copy of the old data was kept on the device.',
+  },
+  'storage.write': {
+    ru: 'Не удалось сохранить изменения. Проверьте, есть ли свободное место на устройстве.',
+    uz: 'Oʻzgarishlarni saqlab boʻlmadi. Qurilmada boʻsh joy borligini tekshiring.',
+    en: 'Couldn’t save your changes. Check that your device has free storage.',
+  },
 } satisfies Record<string, Entry>;

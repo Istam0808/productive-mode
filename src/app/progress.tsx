@@ -8,10 +8,11 @@ import { LevelCard } from '@/components/LevelCard';
 import { Screen, ScreenHeader } from '@/components/Screen';
 import { Card, SectionHeader } from '@/components/ui';
 import { achievementDesc, achievementTitle, ACHIEVEMENTS } from '@/lib/achievements';
-import { addDays, dayKey, parseDay, weekdayShort } from '@/lib/dates';
+import { addDays, parseDay, weekdayShort } from '@/lib/dates';
 import type { IconName } from '@/lib/icons';
 import { bestStreak, levelInfo } from '@/lib/logic';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { elevation, font, radius, typeScale, useTheme } from '@/theme';
 
 type Metric = 'tasks' | 'focusMin' | 'habits';
@@ -21,7 +22,7 @@ export default function ProgressScreen() {
   const tr = useT();
   const d = useData();
   const [metric, setMetric] = useState<Metric>('tasks');
-  const today = dayKey();
+  const today = useToday();
 
   const week = Array.from({ length: 7 }, (_, i) => {
     const k = addDays(today, i - 6);

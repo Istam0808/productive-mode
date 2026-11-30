@@ -7,6 +7,7 @@ import { tr as trNow } from '@/lib/i18n';
 import type { Task, TaskList } from '@/lib/types';
 import { deleteTask, moveTask, setTimerTask, toggleTask, updateTask } from '@/store/actions';
 import { useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { elevation, priorityColor, radius, useTheme } from '@/theme';
 import { Icon3D } from './Icon3D';
 import { showActions } from './Sheet';
@@ -70,7 +71,7 @@ export function openTaskMenu(task: Task) {
 function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; list?: TaskList; showDate?: boolean; compact?: boolean }) {
   const t = useTheme();
   useT(); // перерисовка при смене языка (подписи дат)
-  const today = dayKey();
+  const today = useToday();
   const overdue = !task.done && !!task.dueDate && task.dueDate < today;
   const pColor = priorityColor(t, task.priority);
   const subDone = task.subtasks.filter((s) => s.done).length;

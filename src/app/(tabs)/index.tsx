@@ -17,6 +17,7 @@ import { habitStreak, isScheduled, levelInfo, sortTasks } from '@/lib/logic';
 import { moveOverdueToToday, toggleHabit } from '@/store/actions';
 import { useNow } from '@/store/engine';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { elevation, font, radius, typeScale, useTheme } from '@/theme';
 
 export default function TodayScreen() {
@@ -24,7 +25,7 @@ export default function TodayScreen() {
   const tr = useT();
   const d = useData();
   const [showDone, setShowDone] = useState(false);
-  const today = dayKey();
+  const today = useToday();
   const now = useNow(d.timer.running);
 
   const lists = useMemo(() => Object.fromEntries(d.lists.map((l) => [l.id, l])), [d.lists]);
