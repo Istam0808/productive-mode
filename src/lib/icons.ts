@@ -2,46 +2,75 @@ import type MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIco
 import type { ComponentProps } from 'react';
 
 /**
- * Иконки вместо эмодзи: глифы Material Design Icons (≈7 000 штук, входят в @expo/vector-icons).
- * Объём им придаёт компонент Icon3D — градиентная плитка с бликом и цветной тенью.
+ * Объёмные иконки из открытой библиотеки 3dicons (https://3dicons.co, лицензия CC0).
+ * Рендеры лежат в assets/icons3d/<имя>.webp — ракурс «dynamic», окраска «color»
+ * (у ёлки есть ещё «gradient» и «premium»). Картинки подключает src/components/icon-sources.ts.
  */
+export const ICON_NAMES = [
+  'bag', 'bell', 'bookmark', 'broom', 'brush', 'bulb', 'calculator', 'calendar', 'camera', 'candle', 'chat', 'chess',
+  'clock', 'crown', 'cup', 'file-text', 'fire', 'flash', 'folder', 'gift', 'gift-box', 'gym', 'headphone', 'heart',
+  'heart-note', 'lab', 'mail', 'map-pin', 'medal', 'mobile', 'money', 'moon', 'music', 'next', 'notebook', 'palette',
+  'pencil', 'puzzle', 'rocket', 'shield', 'snowflake', 'star', 'sun', 'takeaway-cup', 'target', 'tea-cup', 'thumb-down',
+  'thumb-up', 'tick', 'travel', 'tree', 'tree-gradient', 'tree-premium', 'trophy', 'wallet', 'zoom',
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];
+
+/** Плоские векторные глифы для мелких подсказок (чипы быстрого ввода и т. п.). */
 export type Glyph = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-export const LIST_ICONS: Glyph[] = [
-  'inbox-arrow-down', 'briefcase', 'home-heart', 'book-open-variant', 'cart', 'dumbbell', 'lightbulb-on', 'target',
-  'airplane', 'cash', 'palette', 'heart', 'brain', 'folder', 'gamepad-variant', 'sprout',
+export const LIST_ICONS: IconName[] = [
+  'mail', 'travel', 'heart', 'notebook', 'bag', 'gym', 'bulb', 'target',
+  'map-pin', 'wallet', 'palette', 'music', 'puzzle', 'folder', 'camera', 'gift',
 ];
 
-export const HABIT_ICONS: Glyph[] = [
-  'water', 'run', 'book-open-page-variant', 'meditation', 'weather-night', 'cellphone-off', 'food-apple', 'arm-flex',
-  'walk', 'brain', 'pencil', 'guitar-acoustic', 'translate', 'pill', 'bed', 'broom', 'cash', 'hands-pray', 'bike',
-  'swim', 'tea', 'music', 'school', 'heart-pulse',
+export const HABIT_ICONS: IconName[] = [
+  'cup', 'gym', 'notebook', 'candle', 'moon', 'mobile', 'heart', 'sun', 'map-pin', 'bulb', 'pencil', 'music',
+  'chat', 'lab', 'broom', 'money', 'heart-note', 'tea-cup', 'headphone', 'file-text', 'calculator', 'camera',
+  'brush', 'clock',
 ];
 
-/** Деревья, которые вырастают за успешную фокус-сессию. */
-export const TREE_ICONS: Glyph[] = [
-  'tree', 'pine-tree', 'palm-tree', 'cactus', 'flower', 'flower-tulip', 'clover', 'mushroom', 'sprout', 'flower-poppy',
-];
-export const TREE_COLORS = ['#22C55E', '#16A34A', '#10B981', '#84CC16', '#EC4899', '#F43F5E', '#14B8A6', '#F59E0B', '#4ADE80', '#EF4444'];
-export const WILTED_ICON: Glyph = 'leaf-off';
+/** Ёлки, которые вырастают за успешную фокус-сессию (три окраски одной модели). */
+export const TREE_ICONS: IconName[] = ['tree', 'tree-gradient', 'tree-premium'];
 
-/** Старые данные хранили эмодзи — переводим их в глифы при загрузке. */
-const EMOJI_TO_ICON: Record<string, Glyph> = {
-  '📥': 'inbox-arrow-down', '💼': 'briefcase', '🏠': 'home-heart', '📚': 'book-open-variant', '🛒': 'cart',
-  '💪': 'arm-flex', '💡': 'lightbulb-on', '🎯': 'target', '✈️': 'airplane', '💰': 'cash', '🎨': 'palette',
-  '❤️': 'heart', '🧠': 'brain', '📁': 'folder', '🎮': 'gamepad-variant', '🌱': 'sprout',
-  '💧': 'water', '🏃': 'run', '📖': 'book-open-page-variant', '🧘': 'meditation', '🌙': 'weather-night',
-  '📵': 'cellphone-off', '🍎': 'food-apple', '🚶': 'walk', '✍️': 'pencil', '🎸': 'guitar-acoustic',
-  '🇬🇧': 'translate', '💊': 'pill', '🛏️': 'bed', '🧹': 'broom', '🙏': 'hands-pray', '🥗': 'food-apple',
-  '📝': 'notebook-edit', '🚴': 'bike', '🏊': 'swim', '🍵': 'tea', '🎵': 'music',
-  '🌳': 'tree', '🌲': 'pine-tree', '🌴': 'palm-tree', '🌵': 'cactus', '🎄': 'pine-tree', '🌸': 'flower',
-  '🌻': 'flower', '🍀': 'clover', '🌷': 'flower-tulip', '🍄': 'mushroom', '🥀': 'leaf-off',
+const NAMES = new Set<string>(ICON_NAMES);
+
+/** Прежние глифы Material Design Icons → иконки 3dicons. */
+const LEGACY_GLYPHS: Record<string, IconName> = {
+  // списки
+  'inbox-arrow-down': 'mail', briefcase: 'travel', 'home-heart': 'heart', 'book-open-variant': 'notebook',
+  cart: 'bag', dumbbell: 'gym', 'lightbulb-on': 'bulb', airplane: 'map-pin', cash: 'wallet', palette: 'palette',
+  brain: 'puzzle', 'gamepad-variant': 'puzzle', sprout: 'star',
+  // привычки
+  water: 'cup', run: 'gym', 'book-open-page-variant': 'notebook', meditation: 'candle', 'weather-night': 'moon',
+  'cellphone-off': 'mobile', 'food-apple': 'heart', 'arm-flex': 'gym', walk: 'map-pin', 'guitar-acoustic': 'music',
+  translate: 'chat', pill: 'lab', bed: 'moon', 'hands-pray': 'heart-note', bike: 'map-pin', swim: 'gym',
+  tea: 'tea-cup', school: 'file-text', 'heart-pulse': 'heart', 'notebook-edit': 'pencil',
+  // деревья фокуса
+  'pine-tree': 'tree-premium', 'palm-tree': 'tree-gradient', cactus: 'tree', flower: 'tree-gradient',
+  'flower-tulip': 'tree-gradient', clover: 'tree', mushroom: 'tree-premium', 'flower-poppy': 'tree-gradient',
+  'leaf-off': 'tree',
 };
 
-/** Возвращает глиф для старого эмодзи или само значение, если это уже глиф. */
-export function toGlyph(value: string | undefined, fallback: Glyph): Glyph {
+/** Самые первые версии хранили эмодзи. */
+const LEGACY_EMOJI: Record<string, IconName> = {
+  '📥': 'mail', '💼': 'travel', '🏠': 'heart', '📚': 'notebook', '🛒': 'bag', '💪': 'gym', '💡': 'bulb',
+  '🎯': 'target', '✈️': 'map-pin', '💰': 'wallet', '🎨': 'palette', '❤️': 'heart', '🧠': 'puzzle', '📁': 'folder',
+  '🎮': 'puzzle', '🌱': 'star', '💧': 'cup', '🏃': 'gym', '📖': 'notebook', '🧘': 'candle', '🌙': 'moon',
+  '📵': 'mobile', '🍎': 'heart', '🚶': 'map-pin', '✍️': 'pencil', '🎸': 'music', '🇬🇧': 'chat', '💊': 'lab',
+  '🛏️': 'moon', '🧹': 'broom', '🙏': 'heart-note', '🥗': 'heart', '📝': 'pencil', '🚴': 'map-pin', '🏊': 'gym',
+  '🍵': 'tea-cup', '🎵': 'music', '🌳': 'tree', '🌲': 'tree-premium', '🌴': 'tree-gradient', '🌵': 'tree',
+  '🎄': 'tree', '🌸': 'tree-gradient', '🌻': 'tree-gradient', '🍀': 'tree', '🌷': 'tree-gradient',
+  '🍄': 'tree-premium', '🥀': 'tree',
+};
+
+export function isIconName(value: unknown): value is IconName {
+  return typeof value === 'string' && NAMES.has(value);
+}
+
+/** Иконка из сохранённых данных: новое имя, прежний глиф или эмодзи. */
+export function toIcon(value: string | undefined, fallback: IconName): IconName {
   if (!value) return fallback;
-  const mapped = EMOJI_TO_ICON[value] ?? EMOJI_TO_ICON[value.replace(/️/g, '')];
-  if (mapped) return mapped;
-  return /^[a-z0-9-]+$/.test(value) ? (value as Glyph) : fallback;
+  if (isIconName(value)) return value;
+  return LEGACY_GLYPHS[value] ?? LEGACY_EMOJI[value] ?? LEGACY_EMOJI[value.replace(/️/g, '')] ?? fallback;
 }

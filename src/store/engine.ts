@@ -53,10 +53,10 @@ function handleResponse(r: Notifications.NotificationResponse) {
       const task = data.taskId ? d.tasks.find((t) => t.id === data.taskId) : undefined;
       if (r.actionIdentifier === ACTION_DONE) {
         if (task && !task.done) toggleTask(task.id);
-        else if (data.kind === 'test') showToast(tr('toast.notifButtons'), 'check-circle');
+        else if (data.kind === 'test') showToast(tr('toast.notifButtons'), 'tick');
       } else if (r.actionIdentifier === ACTION_SNOOZE) {
         if (task) void snoozeTask(task.id, 10);
-        else showToast(tr('toast.snoozeDemo'), 'alarm');
+        else showToast(tr('toast.snoozeDemo'), 'clock');
       } else if (task) {
         go(`/task/${task.id}`);
       }

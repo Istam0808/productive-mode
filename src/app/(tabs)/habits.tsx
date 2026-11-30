@@ -18,14 +18,14 @@ import { AURORA, font, radius, typeScale, useTheme } from '@/theme';
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 const HABIT_TEMPLATES: (Omit<NewHabit, 'name'> & { key: StringKey })[] = [
-  { key: 'tpl.water', icon: 'water', color: '#3B82F6', days: EVERY_DAY, reminderTime: '11:00' },
-  { key: 'tpl.workout', icon: 'run', color: '#10B981', days: EVERY_DAY, reminderTime: '08:00' },
-  { key: 'tpl.read', icon: 'book-open-page-variant', color: '#F59E0B', days: EVERY_DAY, reminderTime: '21:00' },
-  { key: 'tpl.meditate', icon: 'meditation', color: '#8B5CF6', days: EVERY_DAY, reminderTime: '08:30' },
-  { key: 'tpl.sleep', icon: 'weather-night', color: '#6C5CE7', days: EVERY_DAY, reminderTime: '22:30' },
-  { key: 'tpl.noSocial', icon: 'cellphone-off', color: '#EF4444', days: EVERY_DAY, reminderTime: '20:00' },
-  { key: 'tpl.language', icon: 'translate', color: '#14B8A6', days: [1, 2, 3, 4, 5], reminderTime: '19:00' },
-  { key: 'tpl.journal', icon: 'notebook-edit', color: '#EC4899', days: EVERY_DAY, reminderTime: '22:00' },
+  { key: 'tpl.water', icon: 'cup', color: '#3B82F6', days: EVERY_DAY, reminderTime: '11:00' },
+  { key: 'tpl.workout', icon: 'gym', color: '#10B981', days: EVERY_DAY, reminderTime: '08:00' },
+  { key: 'tpl.read', icon: 'notebook', color: '#F59E0B', days: EVERY_DAY, reminderTime: '21:00' },
+  { key: 'tpl.meditate', icon: 'candle', color: '#8B5CF6', days: EVERY_DAY, reminderTime: '08:30' },
+  { key: 'tpl.sleep', icon: 'moon', color: '#6C5CE7', days: EVERY_DAY, reminderTime: '22:30' },
+  { key: 'tpl.noSocial', icon: 'mobile', color: '#EF4444', days: EVERY_DAY, reminderTime: '20:00' },
+  { key: 'tpl.language', icon: 'chat', color: '#14B8A6', days: [1, 2, 3, 4, 5], reminderTime: '19:00' },
+  { key: 'tpl.journal', icon: 'pencil', color: '#EC4899', days: EVERY_DAY, reminderTime: '22:00' },
 ];
 
 export default function HabitsScreen() {
@@ -66,7 +66,7 @@ export default function HabitsScreen() {
             </Text>
           </View>
           <ProgressRing size={96} stroke={11} progress={ratio} color={AURORA.habits[0]} gradient={AURORA.habits[1]} track={t.cardAlt}>
-            <Icon3D name={ratio >= 1 ? 'trophy' : 'fire'} color={ratio >= 1 ? '#F59E0B' : '#F97316'} size={44} />
+            <Icon3D name={ratio >= 1 ? 'trophy' : 'fire'} size={48} />
           </ProgressRing>
         </Card>
       ) : null}
@@ -78,8 +78,7 @@ export default function HabitsScreen() {
       {!habits.length ? (
         <Card>
           <EmptyState
-            icon="sprout"
-            color="#22C55E"
+            icon="calendar"
             title={tr('habits.empty.title')}
             text={tr('habits.empty.text')}
           />
@@ -98,7 +97,7 @@ export default function HabitsScreen() {
                 accessibilityLabel={tr('habits.addIdea', { name: tpl.name })}
                 style={({ pressed }) => [styles.idea, { backgroundColor: t.card, borderColor: t.border }, pressed && { transform: [{ scale: 0.96 }] }]}
               >
-                <Icon3D name={tpl.icon} color={tpl.color} size={26} />
+                <Icon3D name={tpl.icon} size={28} />
                 <Text style={[styles.ideaText, { color: t.text }]}>{tpl.name}</Text>
                 <Ionicons name="add-circle" size={18} color={tpl.color} />
               </Pressable>
@@ -122,7 +121,7 @@ function HabitCard({ habit: h, days, today, freezes }: { habit: Habit; days: str
     <Card style={styles.habitCard}>
       <View style={styles.cardTop}>
         <Pressable onPress={() => router.push(`/habit/${h.id}`)} style={styles.cardInfo}>
-          <Icon3D name={h.icon} color={h.color} size={50} />
+          <Icon3D name={h.icon} size={54} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.name, { color: t.text }]} numberOfLines={1}>
               {h.name}

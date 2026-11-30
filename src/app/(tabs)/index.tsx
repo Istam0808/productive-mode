@@ -12,7 +12,7 @@ import { TaskRow } from '@/components/TaskRow';
 import { Card, EmptyState, SectionHeader } from '@/components/ui';
 import { tipAt } from '@/lib/achievements';
 import { dayKey, diffDays, formatLongDate, formatMinutes, greeting } from '@/lib/dates';
-import type { Glyph } from '@/lib/icons';
+import type { IconName } from '@/lib/icons';
 import { habitStreak, isScheduled, levelInfo, sortTasks } from '@/lib/logic';
 import { moveOverdueToToday, toggleHabit } from '@/store/actions';
 import { useNow } from '@/store/engine';
@@ -62,10 +62,10 @@ export default function TodayScreen() {
   const left = timer.running ? Math.min(timer.remainingSec, Math.max(0, Math.ceil((timer.endsAt - now) / 1000))) : timer.remainingSec;
   const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
 
-  const stats: { icon: Glyph; color: string; value: string; label: string }[] = [
-    { icon: 'timer-sand', color: '#EF4444', value: formatMinutes(stat.focusMin), label: tr('today.stat.focus') },
-    { icon: 'fire', color: '#F97316', value: habits.length ? `${habitsDone}/${habits.length}` : '—', label: tr('today.stat.habits') },
-    { icon: 'lightning-bolt', color: '#8B5CF6', value: String(d.xp), label: 'XP' },
+  const stats: { icon: IconName; value: string; label: string }[] = [
+    { icon: 'clock', value: formatMinutes(stat.focusMin), label: tr('today.stat.focus') },
+    { icon: 'fire', value: habits.length ? `${habitsDone}/${habits.length}` : '—', label: tr('today.stat.habits') },
+    { icon: 'flash', value: String(d.xp), label: 'XP' },
   ];
 
   return (
@@ -105,7 +105,7 @@ export default function TodayScreen() {
           {stats.map((s, i) => (
             <View key={s.label} style={[styles.statCell, i > 0 && { borderLeftColor: t.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
               <View style={styles.statTop}>
-                <Icon3D name={s.icon} color={s.color} size={22} />
+                <Icon3D name={s.icon} size={26} />
                 <Text style={[styles.statValue, { color: t.text }]} numberOfLines={1}>
                   {s.value}
                 </Text>
@@ -121,7 +121,7 @@ export default function TodayScreen() {
           onPress={() => router.navigate('/focus')}
           style={({ pressed }) => [styles.timerBanner, { backgroundColor: t.primary }, pressed && { transform: [{ scale: 0.98 }] }]}
         >
-          <Icon3D name={timer.mode === 'focus' ? 'sprout' : 'coffee'} color={timer.mode === 'focus' ? '#22C55E' : '#F59E0B'} size={44} />
+          <Icon3D name={timer.mode === 'focus' ? 'tree' : 'tea-cup'} size={46} />
           <View style={{ flex: 1 }}>
             <Text style={styles.timerTitle}>{timer.mode === 'focus' ? tr('today.timer.focus') : tr('today.timer.break')}</Text>
             <Text style={styles.timerSub}>{timer.paused ? tr('today.timer.paused') : tr('today.timer.left')}</Text>
@@ -159,8 +159,7 @@ export default function TodayScreen() {
       ) : (
         <Card>
           <EmptyState
-            icon={doneCount ? 'party-popper' : 'weather-partly-cloudy'}
-            color={doneCount ? '#F59E0B' : '#3B82F6'}
+            icon={doneCount ? 'gift-box' : 'sun'}
             title={doneCount ? tr('today.empty.doneTitle') : tr('today.empty.title')}
             text={doneCount ? tr('today.empty.doneText') : tr('today.empty.text')}
           />
@@ -198,11 +197,11 @@ export default function TodayScreen() {
                   ]}
                 >
                   {isDone ? (
-                    <View style={[styles.habitEmoji, { backgroundColor: '#ffffff33' }]}>
-                      <MaterialCommunityIcons name={h.icon} size={22} color="#fff" />
+                    <View style={[styles.habitEmoji, { backgroundColor: '#ffffff40' }]}>
+                      <Icon3D name={h.icon} size={30} />
                     </View>
                   ) : (
-                    <Icon3D name={h.icon} color={h.color} size={40} />
+                    <Icon3D name={h.icon} size={44} />
                   )}
                   <Text style={[styles.habitName, { color: isDone ? '#fff' : t.text }]} numberOfLines={2}>
                     {h.name}
@@ -240,7 +239,7 @@ export default function TodayScreen() {
 
       <View style={[styles.tip, { backgroundColor: t.warningSoft }]}>
         <View style={styles.tipHead}>
-          <Icon3D name="lightbulb-on" color="#F59E0B" size={24} />
+          <Icon3D name="bulb" size={28} />
           <Text style={[typeScale.eyebrow, { color: t.warning }]}>{tr('today.tip')}</Text>
         </View>
         <Text style={[styles.tipTitle, { color: t.text }]}>{tip.title}</Text>
@@ -273,7 +272,7 @@ const styles = StyleSheet.create({
   habitScroll: { marginHorizontal: -20 },
   habitRow: { gap: 12, paddingHorizontal: 20, paddingBottom: 14, paddingTop: 2 },
   habit: { width: 132, padding: 14, borderRadius: radius.lg - 2, gap: 8 },
-  habitEmoji: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  habitEmoji: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   habitName: { fontSize: 14, fontWeight: '700', lineHeight: 18, minHeight: 36 },
   habitMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   habitStreak: { fontSize: 12, fontWeight: '600', flexShrink: 1 },

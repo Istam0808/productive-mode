@@ -1,4 +1,4 @@
-import type { Glyph } from './icons.ts';
+import type { IconName } from './icons.ts';
 import type { LangSetting } from './i18n.ts';
 
 export type DayKey = string; // YYYY-MM-DD (локальное время)
@@ -37,14 +37,14 @@ export interface TaskList {
   id: string;
   name: string;
   /** глиф Material Design Icons */
-  icon: Glyph;
+  icon: IconName;
   color: string;
 }
 
 export interface Habit {
   id: string;
   name: string;
-  icon: Glyph;
+  icon: IconName;
   color: string;
   /** дни недели: 0 — воскресенье … 6 — суббота */
   days: number[];
@@ -63,7 +63,7 @@ export interface FocusSession {
   taskId: string | null;
   success: boolean;
   /** какое дерево выросло (глиф) */
-  tree: Glyph;
+  tree: IconName;
 }
 
 export type TimerMode = 'focus' | 'short' | 'long';

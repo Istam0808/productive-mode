@@ -3,7 +3,7 @@ import { showToast } from '@/components/Toast';
 import { achievementTitle, ACHIEVEMENTS } from '@/lib/achievements';
 import { addDays, dayKey, formatDayLabel, formatMinutes } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
-import { TREE_COLORS, TREE_ICONS, WILTED_ICON } from '@/lib/icons';
+import { TREE_ICONS } from '@/lib/icons';
 import * as fb from '@/lib/feedback';
 import { uid } from '@/lib/id';
 import { canFreezeYesterday, habitStreak, levelInfo, nextDueDate, taskXp } from '@/lib/logic';
@@ -29,7 +29,7 @@ function gainXp(amount: number): void {
   const after = levelInfo(getData().xp).level;
   if (after > before) {
     update((d) => ({ freezes: Math.min(3, d.freezes + 1) }));
-    setTimeout(() => showToast(tr('toast.levelUp', { n: after }), 'party-popper', '#F59E0B'), 400);
+    setTimeout(() => showToast(tr('toast.levelUp', { n: after }), 'gift-box'), 400);
     fb.success();
   }
 }
@@ -40,7 +40,7 @@ export function checkAchievements(): void {
   if (!fresh.length) return;
   const now = Date.now();
   update((s) => ({ achievements: { ...s.achievements, ...Object.fromEntries(fresh.map((a) => [a.id, now])) } }));
-  fresh.forEach((a, i) => setTimeout(() => showToast(tr('toast.achievement', { title: achievementTitle(a) }), a.icon, a.color), 900 + i * 2200));
+  fresh.forEach((a, i) => setTimeout(() => showToast(tr('toast.achievement', { title: achievementTitle(a) }), a.icon), 900 + i * 2200));
 }
 
 const mapTask = (d: AppData, id: string, fn: (t: Task) => Task) => d.tasks.map((t) => (t.id === id ? fn(t) : t));
@@ -128,14 +128,14 @@ export function toggleTask(id: string): void {
       daily: bumpDaily(s, today, { tasks: 1 }),
       counters,
     }));
-    showToast(tr('toast.repeatNext', { xp, when: formatDayLabel(next).toLowerCase() }), 'repeat', '#8B5CF6');
+    showToast(tr('toast.repeatNext', { xp, when: formatDayLabel(next).toLowerCase() }), 'calendar');
   } else {
     update((s) => ({
       tasks: mapTask(s, id, (x) => ({ ...x, done: true, completedAt: Date.now(), xpAwarded: xp })),
       daily: bumpDaily(s, today, { tasks: 1 }),
       counters,
     }));
-    showToast(tr('toast.xp', { xp }), 'check-bold', '#12A15A');
+    showToast(tr('toast.xp', { xp }), 'tick');
   }
   fb.success();
   gainXp(xp);
@@ -155,7 +155,7 @@ export function moveTask(id: string, dueDate: DayKey | null): void {
   const t = getData().tasks.find((x) => x.id === id);
   updateTask(id, { dueDate, ...(dueDate ? {} : { dueTime: null, reminder: null }) });
   fb.tap();
-  if (t) showToast(dueDate ? tr('toast.moved', { when: formatDayLabel(dueDate).toLowerCase() }) : tr('date.noDate'), 'calendar-arrow-right', '#3B82F6');
+  if (t) showToast(dueDate ? tr('toast.moved', { when: formatDayLabel(dueDate).toLowerCase() }) : tr('date.noDate'), 'calendar');
 }
 
 export function moveOverdueToToday(): void {
@@ -163,14 +163,14 @@ export function moveOverdueToToday(): void {
   const n = getData().tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
   update((d) => ({ tasks: d.tasks.map((t) => (!t.done && t.dueDate && t.dueDate < today ? { ...t, dueDate: today } : t)) }));
   fb.success();
-  showToast(tr('toast.movedToday', { count: n }), 'calendar-today', '#3B82F6');
+  showToast(tr('toast.movedToday', { count: n }), 'calendar');
 }
 
 export async function snoozeTask(id: string, minutes = 10): Promise<void> {
   const t = getData().tasks.find((x) => x.id === id);
   if (!t) return;
   await scheduleSnooze(t.id, t.title, minutes);
-  showToast(tr('toast.snooze', { time: formatMinutes(minutes) }), 'alarm', '#F59E0B');
+  showToast(tr('toast.snooze', { time: formatMinutes(minutes) }), 'clock');
 }
 
 /* ───────────── Списки ───────────── */
@@ -234,8 +234,8 @@ export function toggleHabit(id: string, key: DayKey = dayKey()): void {
   fb.success();
   const today = dayKey();
   const streak = habitStreak({ ...h, log }, today);
-  if (key === today && streak > 1) showToast(tr('toast.habitStreak', { name: h.name, days: tr('date.days', { count: streak }) }), 'fire', '#F97316');
-  else showToast(tr('toast.xp', { xp: 5 }), h.icon, h.color);
+  if (key === today && streak > 1) showToast(tr('toast.habitStreak', { name: h.name, days: tr('date.days', { count: streak }) }), 'fire');
+  else showToast(tr('toast.xp', { xp: 5 }), h.icon);
   checkAchievements();
 }
 
@@ -250,7 +250,7 @@ export function freezeYesterday(id: string): void {
     habits: s.habits.map((x) => (x.id === id ? { ...x, frozen: { ...x.frozen, [y]: true } } : x)),
   }));
   fb.success();
-  showToast(tr('toast.freezeSaved'), 'snowflake', '#0EA5E9');
+  showToast(tr('toast.freezeSaved'), 'snowflake');
 }
 
 /* ───────────── Фокус-таймер (Помодоро + «Лес») ───────────── */
@@ -312,11 +312,11 @@ export function stopTimer(): void {
       update((s) => ({
         sessions: [
           ...s.sessions,
-          { id: uid(), startedAt: t.startedAt, endedAt: Date.now(), minutes, taskId: t.taskId, success: false, tree: WILTED_ICON },
+          { id: uid(), startedAt: t.startedAt, endedAt: Date.now(), minutes, taskId: t.taskId, success: false, tree: 'tree' as const },
         ].slice(-3000),
       }));
     }
-    showToast(tr('toast.wilted'), WILTED_ICON, '#9CA3AF');
+    showToast(tr('toast.wilted'), 'thumb-down');
     fb.warning();
   }
   update((s) => ({ timer: idleTimer('focus', s.settings, t.taskId) }));
@@ -328,8 +328,7 @@ export function completeTimer(): void {
   if (!t.running) return;
   if (t.mode === 'focus') {
     const minutes = Math.round(t.durationSec / 60);
-    const treeIndex = Math.floor(Math.random() * TREE_ICONS.length);
-    const tree = TREE_ICONS[treeIndex];
+    const tree = TREE_ICONS[Math.floor(Math.random() * TREE_ICONS.length)];
     const cycle = d.focusCycle + 1;
     const nextMode: TimerMode = cycle % Math.max(1, d.settings.longEvery) === 0 ? 'long' : 'short';
     const key = dayKey(new Date(t.endsAt));
@@ -344,14 +343,14 @@ export function completeTimer(): void {
       tasks: t.taskId ? mapTask(s, t.taskId, (x) => ({ ...x, pomodoros: x.pomodoros + 1 })) : s.tasks,
       timer: idleTimer(nextMode, s.settings, t.taskId),
     }));
-    showToast(tr('toast.treeGrown', { xp: minutes * 2 }), tree, TREE_COLORS[treeIndex]);
+    showToast(tr('toast.treeGrown', { xp: minutes * 2 }), tree);
     fb.success();
     gainXp(minutes * 2);
     checkAchievements();
     if (getData().settings.autoStartBreak) void startTimer();
   } else {
     update((s) => ({ timer: idleTimer('focus', s.settings, t.taskId) }));
-    showToast(tr('toast.breakOver'), 'arm-flex', '#F97316');
+    showToast(tr('toast.breakOver'), 'gym');
     fb.success();
   }
 }

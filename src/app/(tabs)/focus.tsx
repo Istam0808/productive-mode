@@ -6,9 +6,8 @@ import { Icon3D } from '@/components/Icon3D';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen, ScreenHeader } from '@/components/Screen';
 import { showActions } from '@/components/Sheet';
-import { Button, Card, Row, SectionHeader, type IconName } from '@/components/ui';
+import { Button, Card, Row, SectionHeader, type IonIcon } from '@/components/ui';
 import { dayKey, formatMinutes } from '@/lib/dates';
-import { TREE_COLORS, TREE_ICONS, type Glyph } from '@/lib/icons';
 import { sortTasks } from '@/lib/logic';
 import type { TimerMode } from '@/lib/types';
 import { adjustTimer, pauseTimer, setTimerMode, setTimerTask, skipBreak, startTimer, stopTimer } from '@/store/actions';
@@ -21,20 +20,6 @@ const MODES = [
   { mode: 'short', label: 'today.timer.break' },
   { mode: 'long', label: 'focus.mode.long' },
 ] as const satisfies readonly { mode: TimerMode; label: string }[];
-
-/** Растение растёт вместе с сессией: семечко → росток → листья → дерево. */
-function plant(progress: number): Glyph {
-  if (progress < 0.25) return 'seed';
-  if (progress < 0.5) return 'sprout';
-  if (progress < 0.8) return 'leaf';
-  return 'tree';
-}
-
-function treeColor(tree: Glyph, success: boolean): string {
-  if (!success) return '#9CA3AF';
-  const i = TREE_ICONS.indexOf(tree);
-  return TREE_COLORS[i >= 0 ? i : 0];
-}
 
 export default function FocusScreen() {
   const t = useTheme();
@@ -70,7 +55,7 @@ export default function FocusScreen() {
       actions: [
         ...candidates.map((x) => ({
           label: `${x.title}${x.pomodoros ? ` · ${tr('focus.pomos', { count: x.pomodoros })}` : ''}`,
-          icon: (x.id === timer.taskId ? 'radio-button-on' : 'radio-button-off') as IconName,
+          icon: (x.id === timer.taskId ? 'radio-button-on' : 'radio-button-off') as IonIcon,
           onPress: () => setTimerTask(x.id),
         })),
         { label: tr('focus.noTask'), icon: 'remove-circle-outline', onPress: () => setTimerTask(null) },
@@ -78,7 +63,8 @@ export default function FocusScreen() {
     });
   };
 
-  const scale = isFocus ? 0.75 + progress * 0.55 : 1;
+  // ёлка растёт вместе с сессией: от маленькой до полной высоты
+  const scale = isFocus ? 0.6 + progress * 0.45 : 0.8;
 
   return (
     <Screen aurora="focus">
@@ -101,7 +87,7 @@ export default function FocusScreen() {
       <View style={styles.center}>
         <ProgressRing size={292} stroke={16} progress={progress} color={color} gradient={color2} track={t.cardAlt}>
           <View style={{ transform: [{ scale }], marginBottom: 6 }}>
-            <Icon3D name={isFocus ? plant(progress) : 'coffee'} color={isFocus ? color : '#F59E0B'} size={64} />
+            <Icon3D name={isFocus ? 'tree' : 'tea-cup'} size={96} />
           </View>
           <Text style={[styles.time, { color: t.text }]}>
             {mm}:{ss}
@@ -181,7 +167,7 @@ export default function FocusScreen() {
           {todaySessions.length === 0 ? (
             <Text style={[styles.gardenEmpty, { color: t.sub }]}>{tr('focus.gardenEmpty')}</Text>
           ) : (
-            todaySessions.map((s) => <Icon3D key={s.id} name={s.tree} color={treeColor(s.tree, s.success)} size={38} muted={!s.success} />)
+            todaySessions.map((s) => <Icon3D key={s.id} name={s.tree} size={42} muted={!s.success} />)
           )}
         </View>
         <Text style={[styles.gardenTotal, { color: t.faint }]}>

@@ -2,13 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { addDays, dayKey, formatDayLabel } from '@/lib/dates';
 import { tr as trNow } from '@/lib/i18n';
 import type { Task, TaskList } from '@/lib/types';
 import { deleteTask, moveTask, setTimerTask, toggleTask, updateTask } from '@/store/actions';
 import { useT } from '@/store/store';
 import { elevation, priorityColor, radius, useTheme } from '@/theme';
+import { Icon3D } from './Icon3D';
 import { showActions } from './Sheet';
 
 export function Checkbox({ done, color, onPress, size = 24 }: { done: boolean; color: string; onPress: () => void; size?: number }) {
@@ -134,7 +134,7 @@ function TaskRowInner({ task, list, showDate = true, compact }: { task: Task; li
       key: 'list',
       node: (
         <View style={styles.meta}>
-          <MaterialCommunityIcons name={list.icon} size={13} color={list.color} />
+          <Icon3D name={list.icon} size={16} />
           <Text style={[styles.metaText, { color: list.color }]} numberOfLines={1}>
             {list.name}
           </Text>

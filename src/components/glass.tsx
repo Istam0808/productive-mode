@@ -3,7 +3,7 @@ import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'ex
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
 import { radius, useTheme } from '@/theme';
-import type { IconName } from './ui';
+import type { IonIcon } from './ui';
 
 /*
  * Liquid Glass (iOS 26+). Стекло — только для плавающих элементов управления: кнопок шапки,
@@ -84,7 +84,7 @@ export function GlassButton({
   tint,
   text,
 }: {
-  icon?: IconName;
+  icon?: IonIcon;
   onPress: () => void;
   label: string;
   color?: string;
@@ -118,7 +118,7 @@ export function Segmented<T extends string | number>({
   style,
   stretch,
 }: {
-  options: { value: T; label: string; icon?: IconName }[];
+  options: { value: T; label: string; icon?: IonIcon }[];
   value: T;
   onChange: (v: T) => void;
   style?: StyleProp<ViewStyle>;

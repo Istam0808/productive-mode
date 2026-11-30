@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
@@ -7,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aurora } from '@/components/Aurora';
 import { Glass, GlassButton, Segmented } from '@/components/glass';
 import { Checkbox, openTaskMenu } from '@/components/TaskRow';
+import { Icon3D } from '@/components/Icon3D';
 import { addDays, capitalize, dayKey, makeTime, parseDay, weekdayName, weekdayShort } from '@/lib/dates';
 import { buildSchedule, daysFrom, HOURS, rangeLabel, slotKey, startOfWeek, type ScheduleItem } from '@/lib/schedule';
 import type { DayKey, Priority } from '@/lib/types';
@@ -114,7 +114,7 @@ export default function WeekScreen() {
           {span !== 7 || item.time.slice(3) !== '00' ? <Text style={[styles.time, { fontSize: sz.time, color: t.sub }]}>{item.time}</Text> : null}
           <Text numberOfLines={sz.lines} style={[styles.title, { fontSize: sz.title, lineHeight: sz.line, color: t.text }, item.done && styles.strike]}>
             {item.done ? '✓ ' : ''}
-            <MaterialCommunityIcons name={h.icon} size={sz.title + 1} color={h.color} /> {h.name}
+            <Icon3D name={h.icon} size={sz.title + 3} /> {h.name}
           </Text>
         </Pressable>
       );
@@ -148,7 +148,7 @@ export default function WeekScreen() {
           </Text>
           {list ? (
             <Text style={[styles.time, { fontSize: 12, color: t.sub, marginTop: 2 }]}>
-              <MaterialCommunityIcons name={list.icon} size={12} color={list.color} /> {list.name}
+              <Icon3D name={list.icon} size={14} /> {list.name}
               {task.subtasks.length
                 ? `  ·  ${tr('count.subtasks', { done: task.subtasks.filter((s) => s.done).length, count: task.subtasks.length })}`
                 : ''}
@@ -302,7 +302,7 @@ export default function WeekScreen() {
           ))}
           <Text style={[styles.legendText, { color: t.sub }]}>↻ {tr('week.legend.repeat')}</Text>
           <View style={styles.legendItem}>
-            <MaterialCommunityIcons name="water" size={13} color="#3B82F6" />
+            <Icon3D name="cup" size={16} />
             <Text style={[styles.legendText, { color: t.sub }]}>{tr('week.legend.habit')}</Text>
           </View>
         </View>

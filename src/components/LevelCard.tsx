@@ -26,7 +26,9 @@ export function LevelCard({ xp, freezes }: { xp: number; freezes: number }) {
         </View>
         <ProgressBar progress={info.progress} height={10} />
         <View style={styles.hintRow}>
-          <Icon3D name="snowflake" color="#0EA5E9" size={20} variant="soft" />
+          <View style={[styles.freeze, { backgroundColor: t.info }]}>
+            <Icon3D name="snowflake" size={18} />
+          </View>
           <Text style={[styles.hint, { color: t.sub }]}>{tr('level.freezes', { freezes, xp })}</Text>
         </View>
       </View>
@@ -44,5 +46,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.displaySemi, fontSize: 16, flexShrink: 1 },
   xp: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  freeze: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   hint: { fontSize: 13, flexShrink: 1 },
 });

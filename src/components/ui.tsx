@@ -1,12 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import type { Glyph } from '@/lib/icons';
+import type { IconName } from '@/lib/icons';
 import { elevation, font, radius, typeScale, useTheme } from '@/theme';
 import { Icon3D } from './Icon3D';
 
-export type IconName = ComponentProps<typeof Ionicons>['name'];
+export type IonIcon = ComponentProps<typeof Ionicons>['name'];
 
 /** Плотная карточка контента. Тень в светлой теме, тонкая обводка в тёмной. */
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
@@ -63,16 +62,16 @@ export function Chip({
   onPress,
   color,
   icon,
-  glyph,
+  image,
   small,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   color?: string;
-  icon?: IconName;
-  /** глиф Material Design Icons (например, иконка списка) — окрашен в color */
-  glyph?: Glyph;
+  icon?: IonIcon;
+  /** объёмная иконка (например, иконка списка) */
+  image?: IconName;
   small?: boolean;
 }) {
   const t = useTheme();
@@ -94,7 +93,7 @@ export function Chip({
       ]}
     >
       {icon ? <Ionicons name={icon} size={small ? 13 : 15} color={selected ? '#fff' : t.sub} /> : null}
-      {glyph ? <MaterialCommunityIcons name={glyph} size={small ? 14 : 17} color={selected ? '#fff' : c} /> : null}
+      {image ? <Icon3D name={image} size={small ? 16 : 20} /> : null}
       <Text style={[styles.chipText, small && { fontSize: 13 }, { color: selected ? '#fff' : t.text }]}>{label}</Text>
     </Pressable>
   );
@@ -111,7 +110,7 @@ export function Button({
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
-  icon?: IconName;
+  icon?: IonIcon;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
@@ -146,7 +145,7 @@ export function IconButton({
   bg,
   label,
 }: {
-  icon: IconName;
+  icon: IonIcon;
   onPress: () => void;
   color?: string;
   size?: number;
@@ -185,13 +184,11 @@ export function ProgressBar({ progress, color, height = 8, track }: { progress: 
 
 export function EmptyState({
   icon,
-  color,
   title,
   text,
   children,
 }: {
-  icon: Glyph;
-  color?: string;
+  icon: IconName;
   title: string;
   text?: string;
   children?: ReactNode;
@@ -199,7 +196,7 @@ export function EmptyState({
   const t = useTheme();
   return (
     <View style={styles.empty}>
-      <Icon3D name={icon} color={color ?? t.primary} size={76} style={styles.emptyIcon} />
+      <Icon3D name={icon} size={84} style={styles.emptyIcon} />
       <Text style={[styles.emptyTitle, { color: t.text }]}>{title}</Text>
       {text ? <Text style={[styles.emptyText, { color: t.sub }]}>{text}</Text> : null}
       {children}

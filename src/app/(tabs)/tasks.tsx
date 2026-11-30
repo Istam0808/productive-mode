@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,7 +11,7 @@ import { Checkbox, TaskRow } from '@/components/TaskRow';
 import { Button, Chip, EmptyState, IconButton, SectionHeader } from '@/components/ui';
 import { addDays, dayKey, formatDayLabel } from '@/lib/dates';
 import { tr as trNow } from '@/lib/i18n';
-import { LIST_ICONS, type Glyph } from '@/lib/icons';
+import { LIST_ICONS, type IconName } from '@/lib/icons';
 import { sortTasks } from '@/lib/logic';
 import type { Task, TaskList } from '@/lib/types';
 import { addList, deleteList, deleteTask, toggleTask, updateList, updateTask } from '@/store/actions';
@@ -143,7 +142,7 @@ export default function TasksScreen() {
                       pressed && { transform: [{ scale: 0.97 }] },
                     ]}
                   >
-                    <MaterialCommunityIcons name={l.icon} size={17} color={on ? '#fff' : l.color} />
+                    <Icon3D name={l.icon} size={20} />
                     <Text style={[styles.listChipText, { color: on ? '#fff' : t.text }]}>{l.name}</Text>
                     <View style={[styles.listChipCount, { backgroundColor: on ? '#ffffff33' : `${l.color}1F` }]}>
                       <Text style={[styles.listChipCountText, { color: on ? '#fff' : l.color }]}>{count}</Text>
@@ -165,8 +164,7 @@ export default function TasksScreen() {
 
             {groups.length === 0 ? (
               <EmptyState
-                icon={query ? 'magnify' : filter === 'done' ? 'archive-check' : 'star-four-points'}
-                color={query ? '#64748B' : filter === 'done' ? '#12A15A' : '#8B5CF6'}
+                icon={query ? 'zoom' : filter === 'done' ? 'tick' : 'star'}
                 title={query ? tr('tasks.empty.search') : filter === 'done' ? tr('tasks.empty.done') : tr('tasks.empty.title')}
                 text={query ? tr('tasks.empty.searchText') : tr('tasks.empty.text')}
               />
@@ -238,7 +236,7 @@ function Matrix({ tasks }: { tasks: Task[] }) {
             >
               <View style={[styles.quadHeader, { backgroundColor: `${c}1f` }]}>
                 <View style={styles.quadTop}>
-                  <Icon3D name={q.icon} color={c} size={28} />
+                  <Icon3D name={q.icon} size={30} />
                   <View style={[styles.quadCount, { backgroundColor: c }]}>
                     <Text style={styles.quadCountText}>{items.length}</Text>
                   </View>
@@ -289,7 +287,7 @@ function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClo
   const t = useTheme();
   const tr = useT();
   const [name, setName] = useState(list?.name ?? '');
-  const [icon, setIcon] = useState<Glyph>(list?.icon ?? 'folder');
+  const [icon, setIcon] = useState<IconName>(list?.icon ?? 'folder');
   const [color, setColor] = useState(list?.color ?? PALETTE[1]);
 
   const save = () => {
@@ -315,8 +313,14 @@ function ListEditor({ list, onClose, onDeleted }: { list: TaskList | null; onClo
           />
           <View style={styles.emojiGrid}>
             {LIST_ICONS.map((e) => (
-              <Pressable key={e} onPress={() => setIcon(e)} style={styles.emojiCell} accessibilityRole="button" accessibilityState={{ selected: icon === e }}>
-                <Icon3D name={e} color={color} size={40} variant={icon === e ? 'solid' : 'soft'} muted={icon !== e} />
+              <Pressable
+                key={e}
+                onPress={() => setIcon(e)}
+                style={[styles.emojiCell, icon === e && { backgroundColor: t.primarySoft, borderColor: t.primary }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: icon === e }}
+              >
+                <Icon3D name={e} size={34} />
               </Pressable>
             ))}
           </View>
@@ -380,7 +384,15 @@ const styles = StyleSheet.create({
   dialogTitle: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.5 },
   dialogInput: { fontSize: 17, paddingHorizontal: 16, paddingVertical: 13, borderRadius: radius.md },
   emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  emojiCell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  emojiCell: {
+    width: 46,
+    height: 46,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   colors: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   color: { width: 32, height: 32, borderRadius: 16 },
   colorOn: { borderWidth: 3, borderColor: '#fff', transform: [{ scale: 1.15 }] },

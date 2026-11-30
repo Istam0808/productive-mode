@@ -3,7 +3,7 @@ import { getLocales } from 'expo-localization';
 import { useSyncExternalStore } from 'react';
 import { addDays, dayKey } from '@/lib/dates';
 import { getLang, LANGS, pickLang, setLang, translate, tr, type Lang, type LangSetting, type Translate } from '@/lib/i18n';
-import { toGlyph } from '@/lib/icons';
+import { toIcon } from '@/lib/icons';
 import { uid } from '@/lib/id';
 import type { AppData, Habit, Settings, Task, TaskList, TimerState } from '@/lib/types';
 
@@ -67,9 +67,9 @@ export function createDefault(withSamples = true): AppData {
   return {
     version: 1,
     lists: [
-      { id: 'inbox', name: tr('list.inbox'), icon: 'inbox-arrow-down', color: '#6C5CE7' },
-      { id: 'work', name: tr('list.work'), icon: 'briefcase', color: '#3B82F6' },
-      { id: 'personal', name: tr('list.personal'), icon: 'home-heart', color: '#10B981' },
+      { id: 'inbox', name: tr('list.inbox'), icon: 'mail', color: '#6C5CE7' },
+      { id: 'work', name: tr('list.work'), icon: 'travel', color: '#3B82F6' },
+      { id: 'personal', name: tr('list.personal'), icon: 'heart', color: '#10B981' },
     ],
     tasks: withSamples
       ? [
@@ -212,10 +212,10 @@ export function migrate(raw: Partial<AppData>): AppData {
   const settings: Settings = { ...def.settings, language: raw.settings ? 'ru' : 'system', ...(raw.settings ?? {}) };
   const lists = (raw.lists?.length ? raw.lists : def.lists).map(({ emoji, ...l }: Legacy<TaskList>) => ({
     ...l,
-    icon: toGlyph(l.icon ?? emoji, 'folder'),
+    icon: toIcon(l.icon ?? emoji, 'folder'),
   }));
-  const habits = (raw.habits ?? []).map(({ emoji, ...h }: Legacy<Habit>) => ({ ...h, icon: toGlyph(h.icon ?? emoji, 'star') }));
-  const sessions = (raw.sessions ?? []).map((x) => ({ ...x, tree: toGlyph(x.tree, x.success ? 'tree' : 'leaf-off') }));
+  const habits = (raw.habits ?? []).map(({ emoji, ...h }: Legacy<Habit>) => ({ ...h, icon: toIcon(h.icon ?? emoji, 'star') }));
+  const sessions = (raw.sessions ?? []).map((x) => ({ ...x, tree: toIcon(x.tree, 'tree') }));
   const tasks = (raw.tasks ?? []).map((t) => (LEGACY_SEED_TITLES[t.title] ? { ...t, title: LEGACY_SEED_TITLES[t.title] } : t));
   return {
     ...def,

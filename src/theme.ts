@@ -1,5 +1,5 @@
 import { useColorScheme } from 'react-native';
-import type { Glyph } from './lib/icons';
+import type { IconName } from './lib/icons';
 import type { Priority } from './lib/types';
 
 /*
@@ -104,11 +104,11 @@ export function prioritySoft(t: Theme, p: Priority): string {
 }
 
 /** Матрица Эйзенхауэра. Подписи — ключи quad.N.title / quad.N.hint. */
-export const QUADRANTS: { priority: Priority; icon: Glyph; color: string }[] = [
+export const QUADRANTS: { priority: Priority; icon: IconName; color: string }[] = [
   { priority: 1, icon: 'fire', color: '#EF4444' },
   { priority: 2, icon: 'target', color: '#F59E0B' },
-  { priority: 3, icon: 'lightning-bolt', color: '#3B82F6' },
-  { priority: 4, icon: 'tray-full', color: '#94A3B8' },
+  { priority: 3, icon: 'flash', color: '#3B82F6' },
+  { priority: 4, icon: 'bookmark', color: '#94A3B8' },
 ];
 
 export const PALETTE = ['#5B4CF0', '#2F74F0', '#12A15A', '#E58A00', '#E5484D', '#E0468F', '#0FA3A3', '#8B5CF6'];

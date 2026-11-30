@@ -8,7 +8,7 @@ import { showToast } from '@/components/Toast';
 import { Button, Card, Chip, Divider, Row, SectionHeader } from '@/components/ui';
 import { combine, dayKey, timeOf } from '@/lib/dates';
 import { LANGS, type LangSetting } from '@/lib/i18n';
-import type { Glyph } from '@/lib/icons';
+import type { IconName } from '@/lib/icons';
 import {
   getExactAlarmGranted,
   getPermission,
@@ -62,11 +62,11 @@ export default function SettingsScreen() {
     refresh();
   };
 
-  const timeRow = (icon: Glyph, color: string, label: string, enabledKey: keyof Settings, timeKey: keyof Settings, hint: string) => (
+  const timeRow = (icon: IconName, label: string, enabledKey: keyof Settings, timeKey: keyof Settings, hint: string) => (
     <View style={{ gap: 6 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={10} style={{ flex: 1 }}>
-          <Icon3D name={icon} color={color} size={30} />
+          <Icon3D name={icon} size={32} />
           <Text style={[styles.label, { color: t.text, flexShrink: 1 }]}>{label}</Text>
         </Row>
         <Row gap={10}>
@@ -86,8 +86,7 @@ export default function SettingsScreen() {
   );
 
   const stepper = (
-    icon: Glyph,
-    color: string,
+    icon: IconName,
     label: string,
     key: 'focusMin' | 'shortMin' | 'longMin' | 'longEvery',
     min: number,
@@ -97,7 +96,7 @@ export default function SettingsScreen() {
   ) => (
     <Row style={{ justifyContent: 'space-between' }}>
       <Row gap={10} style={{ flex: 1 }}>
-        <Icon3D name={icon} color={color} size={30} />
+        <Icon3D name={icon} size={32} />
         <Text style={[styles.label, { color: t.text, flexShrink: 1 }]}>{label}</Text>
       </Row>
       <Row gap={6}>
@@ -165,15 +164,15 @@ export default function SettingsScreen() {
           variant="secondary"
           onPress={async () => {
             const ok = await sendTestNotification();
-            if (ok) showToast(tr('set.testToast'), 'bell-ring', '#5B4CF0');
+            if (ok) showToast(tr('set.testToast'), 'bell');
             else void enableNotifications();
           }}
         />
         <Text style={[styles.hint, { color: t.faint }]}>{tr('set.scheduled', { n: count })}</Text>
         <Divider />
-        {timeRow('weather-sunny', '#F59E0B', tr('set.morning'), 'morningEnabled', 'morningTime', tr('set.morningHint'))}
+        {timeRow('sun', tr('set.morning'), 'morningEnabled', 'morningTime', tr('set.morningHint'))}
         <Divider />
-        {timeRow('moon-waning-crescent', '#6366F1', tr('set.evening'), 'eveningEnabled', 'eveningTime', tr('set.eveningHint'))}
+        {timeRow('moon', tr('set.evening'), 'eveningEnabled', 'eveningTime', tr('set.eveningHint'))}
         <Divider />
         <Text style={[styles.label, { color: t.text }]}>{tr('set.defaultReminder')}</Text>
         <Row style={{ flexWrap: 'wrap' }}>
@@ -185,10 +184,10 @@ export default function SettingsScreen() {
 
       <SectionHeader title={tr('set.focus')} />
       <Card style={{ gap: 14 }}>
-        {stepper('timer-sand', '#EF4444', tr('tab.focus'), 'focusMin', 5, 120, 5, tr('set.unit.min'))}
-        {stepper('coffee', '#F59E0B', tr('today.timer.break'), 'shortMin', 1, 30, 1, tr('set.unit.min'))}
-        {stepper('sofa', '#14B8A6', tr('set.longBreak'), 'longMin', 5, 60, 5, tr('set.unit.min'))}
-        {stepper('repeat', '#8B5CF6', tr('set.longEvery'), 'longEvery', 2, 8, 1, tr('set.unit.sessions'))}
+        {stepper('clock', tr('tab.focus'), 'focusMin', 5, 120, 5, tr('set.unit.min'))}
+        {stepper('tea-cup', tr('today.timer.break'), 'shortMin', 1, 30, 1, tr('set.unit.min'))}
+        {stepper('takeaway-cup', tr('set.longBreak'), 'longMin', 5, 60, 5, tr('set.unit.min'))}
+        {stepper('next', tr('set.longEvery'), 'longEvery', 2, 8, 1, tr('set.unit.sessions'))}
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={[styles.label, { color: t.text }]}>{tr('set.autoBreak')}</Text>
           <Switch value={s.autoStartBreak} onValueChange={(v) => updateSettings({ autoStartBreak: v })} trackColor={{ true: t.primary, false: t.cardAlt }} thumbColor="#FFFFFF" />
@@ -213,7 +212,7 @@ export default function SettingsScreen() {
                 text: tr('set.reset.btn'),
                 style: 'destructive',
                 onPress: () => {
-                  void resetAllData().then(() => showToast(tr('set.reset.done'), 'broom', '#64748B'));
+                  void resetAllData().then(() => showToast(tr('set.reset.done'), 'broom'));
                 },
               },
             ])

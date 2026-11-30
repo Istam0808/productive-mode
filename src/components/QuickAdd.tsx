@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { parseQuickAdd } from '@/lib/parse';
@@ -7,7 +8,6 @@ import { addList, addTask } from '@/store/actions';
 import { getData, useT } from '@/store/store';
 import { PALETTE, radius, useTheme } from '@/theme';
 import { Glass, useGlass } from './glass';
-import { Icon3D } from './Icon3D';
 import { showToast } from './Toast';
 
 interface Defaults {
@@ -36,7 +36,7 @@ export function QuickAdd({ defaults, placeholder }: { defaults?: Defaults; place
         const title = parsed.listName.charAt(0).toUpperCase() + parsed.listName.slice(1);
         const color = PALETTE[getData().lists.length % PALETTE.length];
         listId = addList({ name: title, icon: 'folder', color });
-        showToast(tr('toast.listCreated', { name: title }), 'folder', color);
+        showToast(tr('toast.listCreated', { name: title }), 'folder');
       }
     }
     addTask({
@@ -78,7 +78,7 @@ export function QuickAdd({ defaults, placeholder }: { defaults?: Defaults; place
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="always">
           {parsed.chips.map((c) => (
             <View key={c.icon} style={[styles.chip, { backgroundColor: t.primarySoft }]}>
-              <Icon3D name={c.icon} color={t.primary} size={14} variant="glyph" />
+              <MaterialCommunityIcons name={c.icon} size={14} color={t.primary} />
               <Text style={[styles.chipText, { color: t.primary }]}>{c.label}</Text>
             </View>
           ))}

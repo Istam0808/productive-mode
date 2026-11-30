@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -7,7 +6,7 @@ import { useDateTimePicker } from '@/components/DateTimePicker';
 import { Icon3D } from '@/components/Icon3D';
 import { Button, Card, Chip, EmptyState, Row, SectionHeader } from '@/components/ui';
 import { combine, dayKey, timeOf, WEEK_ORDER, weekdayShort } from '@/lib/dates';
-import { HABIT_ICONS, type Glyph } from '@/lib/icons';
+import { HABIT_ICONS, type IconName } from '@/lib/icons';
 import { bestStreak, completionRate, habitStreak } from '@/lib/logic';
 import type { Habit } from '@/lib/types';
 import { addHabit, deleteHabit, updateHabit } from '@/store/actions';
@@ -29,13 +28,13 @@ export default function HabitEditor() {
   const isNew = id === 'new';
   const existing = isNew ? undefined : d.habits.find((h) => h.id === id);
   const [draft, setDraft] = useState<Draft>(() =>
-    existing ? { ...existing } : { name: '', icon: 'water', color: PALETTE[0], days: ALL, reminderTime: '09:00' },
+    existing ? { ...existing } : { name: '', icon: 'cup', color: PALETTE[0], days: ALL, reminderTime: '09:00' },
   );
 
   if (!isNew && !existing) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <EmptyState icon="file-question" color="#94A3B8" title={tr('habit.notFound')} />
+        <EmptyState icon="zoom" title={tr('habit.notFound')} />
       </View>
     );
   }
@@ -79,7 +78,7 @@ export default function HabitEditor() {
       />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Card style={styles.nameCard}>
-          <Icon3D name={draft.icon} color={draft.color} size={58} />
+          <Icon3D name={draft.icon} size={60} />
           <TextInput
             value={draft.name}
             onChangeText={(name) => set({ name })}
@@ -94,16 +93,20 @@ export default function HabitEditor() {
 
         <SectionHeader title={tr('habit.icon')} />
         <Card style={styles.emojiGrid}>
-          {HABIT_ICONS.map((e: Glyph) => (
+          {HABIT_ICONS.map((e) => (
             <Pressable
               key={e}
               onPress={() => set({ icon: e })}
-              style={styles.emojiCell}
+              style={[styles.emojiCell, draft.icon === e && { backgroundColor: t.primarySoft, borderColor: t.primary }]}
               accessibilityRole="button"
               accessibilityState={{ selected: draft.icon === e }}
             >
-              <Icon3D name={e} color={draft.color} size={42} variant={draft.icon === e ? 'solid' : 'soft'} muted={draft.icon !== e} />
+              <Icon3D name={e} size={38} />
             </Pressable>
+          ))}
+          {/* пустые ячейки прижимают неполный последний ряд к левому краю */}
+          {Array.from({ length: 5 }, (_, i) => (
+            <View key={`pad${i}`} style={styles.emojiPad} />
           ))}
         </Card>
 
@@ -193,9 +196,9 @@ export default function HabitEditor() {
 function Stats({ habit, today }: { habit: Habit; today: string }) {
   const t = useTheme();
   const tr = useT();
-  const items: { label: string; value: string; icon?: Glyph; color?: string }[] = [
-    { label: tr('habit.curStreak'), value: String(habitStreak(habit, today)), icon: 'fire', color: '#F97316' },
-    { label: tr('progress.tile.best'), value: String(bestStreak(habit, today)), icon: 'trophy', color: '#F59E0B' },
+  const items: { label: string; value: string; icon?: IconName }[] = [
+    { label: tr('habit.curStreak'), value: String(habitStreak(habit, today)), icon: 'fire' },
+    { label: tr('progress.tile.best'), value: String(bestStreak(habit, today)), icon: 'trophy' },
     { label: tr('habit.last30'), value: `${Math.round(completionRate(habit, today) * 100)}%` },
   ];
   return (
@@ -206,7 +209,7 @@ function Stats({ habit, today }: { habit: Habit; today: string }) {
           {items.map((x) => (
             <View key={x.label} style={{ alignItems: 'center' }}>
               <Row gap={4}>
-                {x.icon ? <MaterialCommunityIcons name={x.icon} size={20} color={x.color} /> : null}
+                {x.icon ? <Icon3D name={x.icon} size={24} /> : null}
                 <Text style={[styles.statValue, { color: t.text }]}>{x.value}</Text>
               </Row>
               <Text style={[styles.hint, { color: t.sub }]}>{x.label}</Text>
@@ -223,7 +226,16 @@ const styles = StyleSheet.create({
   nameCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   nameInput: { flex: 1, fontFamily: font.displaySemi, fontSize: 19, paddingVertical: 8 },
   emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 14, justifyContent: 'space-between' },
-  emojiCell: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  emojiPad: { width: 50, height: 0 },
+  emojiCell: {
+    width: 50,
+    height: 50,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   color: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: 'transparent' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 13, fontWeight: '700' },

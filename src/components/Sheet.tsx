@@ -4,11 +4,11 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/store/store';
 import { radius, useTheme } from '@/theme';
-import type { IconName } from './ui';
+import type { IonIcon } from './ui';
 
 export interface SheetAction {
   label: string;
-  icon?: IconName;
+  icon?: IonIcon;
   destructive?: boolean;
   onPress: () => void;
 }

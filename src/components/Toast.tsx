@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Glyph } from '@/lib/icons';
+import type { IconName } from '@/lib/icons';
 import { useTheme } from '@/theme';
 import { Icon3D } from './Icon3D';
 
 interface ToastItem {
   id: number;
   text: string;
-  icon?: Glyph;
-  color?: string;
+  icon?: IconName;
 }
 
 let counter = 0;
 const listeners = new Set<(t: ToastItem) => void>();
 
 /** Короткое всплывающее сообщение внутри приложения (XP, достижения, подсказки). */
-export function showToast(text: string, icon?: Glyph, color?: string): void {
-  const item = { id: ++counter, text, icon, color };
+export function showToast(text: string, icon?: IconName): void {
+  const item = { id: ++counter, text, icon };
   listeners.forEach((l) => l(item));
 }
 
@@ -54,14 +53,14 @@ export function ToastHost() {
           styles.toast,
           {
             top: insets.top + 8,
-            paddingLeft: current.icon ? 8 : 18,
+            paddingLeft: current.icon ? 6 : 18,
             backgroundColor: theme.dark ? '#2B2B36' : '#1C1C24',
             opacity: anim,
             transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) }, { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
           },
         ]}
       >
-        {current.icon ? <Icon3D name={current.icon} color={current.color ?? theme.primary} size={28} /> : null}
+        {current.icon ? <Icon3D name={current.icon} size={32} /> : null}
         <Text style={styles.text} numberOfLines={2}>
           {current.text}
         </Text>

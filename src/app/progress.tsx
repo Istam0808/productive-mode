@@ -9,7 +9,7 @@ import { Screen, ScreenHeader } from '@/components/Screen';
 import { Card, SectionHeader } from '@/components/ui';
 import { achievementDesc, achievementTitle, ACHIEVEMENTS } from '@/lib/achievements';
 import { addDays, dayKey, parseDay, weekdayShort } from '@/lib/dates';
-import type { Glyph } from '@/lib/icons';
+import type { IconName } from '@/lib/icons';
 import { bestStreak, levelInfo } from '@/lib/logic';
 import { useData, useT } from '@/store/store';
 import { elevation, font, radius, typeScale, useTheme } from '@/theme';
@@ -35,11 +35,11 @@ export default function ProgressScreen() {
   const metricColor = metric === 'tasks' ? t.primary : metric === 'focusMin' ? t.success : t.warning;
   const metricName = tr(metric === 'tasks' ? 'progress.unit.tasks' : metric === 'focusMin' ? 'progress.unit.focus' : 'progress.unit.habits');
 
-  const tiles: { icon: Glyph; color: string; value: number; label: string }[] = [
-    { icon: 'check-decagram', color: '#12A15A', value: d.counters.tasksDone, label: tr('progress.tile.tasks', { count: d.counters.tasksDone }) },
-    { icon: 'timer-sand', color: '#3B82F6', value: Math.round((d.counters.focusMin / 60) * 10) / 10, label: tr('progress.tile.hours') },
-    { icon: 'tree', color: '#16A34A', value: d.counters.sessionsDone, label: tr('progress.tile.trees', { count: d.counters.sessionsDone }) },
-    { icon: 'fire', color: '#F97316', value: best, label: tr('progress.tile.best') },
+  const tiles: { icon: IconName; value: number; label: string }[] = [
+    { icon: 'tick', value: d.counters.tasksDone, label: tr('progress.tile.tasks', { count: d.counters.tasksDone }) },
+    { icon: 'clock', value: Math.round((d.counters.focusMin / 60) * 10) / 10, label: tr('progress.tile.hours') },
+    { icon: 'tree', value: d.counters.sessionsDone, label: tr('progress.tile.trees', { count: d.counters.sessionsDone }) },
+    { icon: 'fire', value: best, label: tr('progress.tile.best') },
   ];
 
   const level = levelInfo(d.xp);
@@ -62,7 +62,7 @@ export default function ProgressScreen() {
       <View style={styles.tiles}>
         {tiles.map((x) => (
           <Card key={x.icon} style={styles.tile}>
-            <Icon3D name={x.icon} color={x.color} size={34} />
+            <Icon3D name={x.icon} size={36} />
             <Text style={[styles.tileValue, { color: t.text }]} numberOfLines={1} adjustsFontSizeToFit>
               {x.value}
             </Text>
@@ -128,7 +128,7 @@ export default function ProgressScreen() {
                 pressed && { transform: [{ scale: 0.95 }] },
               ]}
             >
-              <Icon3D name={a.icon} color={a.color} size={46} muted={!got} />
+              <Icon3D name={a.icon} size={48} muted={!got} />
               <Text style={[styles.achTitle, { color: got ? t.text : t.sub }]} numberOfLines={2}>
                 {title}
               </Text>

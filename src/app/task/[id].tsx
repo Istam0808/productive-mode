@@ -62,7 +62,7 @@ export default function TaskEditor() {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Stack.Screen options={{ title: tr('screen.task') }} />
-        <EmptyState icon="file-question" color="#94A3B8" title={tr('task.notFound')} text={tr('task.notFoundText')} />
+        <EmptyState icon="zoom" title={tr('task.notFound')} text={tr('task.notFoundText')} />
       </View>
     );
   }
@@ -307,7 +307,7 @@ export default function TaskEditor() {
                 onPress={() => set({ priority: q.priority })}
                 style={[styles.quad, { borderColor: on ? c : t.border, backgroundColor: on ? `${c}1c` : t.card }]}
               >
-                <Icon3D name={q.icon} color={c} size={30} muted={!on} />
+                <Icon3D name={q.icon} size={32} muted={!on} />
                 <Text style={[styles.quadTitle, { color: on ? c : t.text }]}>{tr(`quad.${q.priority}.title`)}</Text>
                 <Text style={[styles.quadHint, { color: t.sub }]}>{tr(`quad.${q.priority}.hint`)}</Text>
               </Pressable>
@@ -318,7 +318,7 @@ export default function TaskEditor() {
         <SectionHeader title={tr('tasks.view.list')} />
         <Row style={{ flexWrap: 'wrap' }}>
           {d.lists.map((l) => (
-            <Chip key={l.id} label={l.name} glyph={l.icon} color={l.color} selected={draft.listId === l.id} onPress={() => set({ listId: l.id })} />
+            <Chip key={l.id} label={l.name} image={l.icon} color={l.color} selected={draft.listId === l.id} onPress={() => set({ listId: l.id })} />
           ))}
         </Row>
 
@@ -331,7 +331,7 @@ export default function TaskEditor() {
             {draft.estimate ? (
               <View style={styles.pomoRow}>
                 {Array.from({ length: Math.min(draft.estimate, 8) }, (_, i) => (
-                  <Icon3D key={i} name="timer-sand" color={i < (live?.pomodoros ?? 0) ? '#12A15A' : '#EF4444'} size={22} />
+                  <Icon3D key={i} name={i < (live?.pomodoros ?? 0) ? 'tick' : 'clock'} size={24} />
                 ))}
               </View>
             ) : (

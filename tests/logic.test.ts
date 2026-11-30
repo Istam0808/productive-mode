@@ -4,7 +4,8 @@ import { parseQuickAdd } from '../src/lib/parse.ts';
 import { bestStreak, canFreezeYesterday, habitStreak, levelInfo, nextDueDate } from '../src/lib/logic.ts';
 import { addDays, formatDayLabel, formatRange } from '../src/lib/dates.ts';
 import { pickLang, setLang, translate } from '../src/lib/i18n.ts';
-import { toGlyph } from '../src/lib/icons.ts';
+import { existsSync, readdirSync } from 'node:fs';
+import { HABIT_ICONS, ICON_NAMES, LIST_ICONS, TREE_ICONS, toIcon } from '../src/lib/icons.ts';
 import { STRINGS } from '../src/lib/locales/index.ts';
 import type { Habit } from '../src/lib/types.ts';
 
@@ -64,7 +65,7 @@ test('повторяющиеся задачи переходят на будущ
 
 function habit(log: string[], frozen: string[] = [], days = [0, 1, 2, 3, 4, 5, 6]): Habit {
   return {
-    id: 'h', name: 'Вода', icon: 'water', color: '#000', days, reminderTime: null,
+    id: 'h', name: 'Вода', icon: 'cup', color: '#000', days, reminderTime: null,
     log: Object.fromEntries(log.map((k) => [k, true])),
     frozen: Object.fromEntries(frozen.map((k) => [k, true])),
     createdAt: new Date(2026, 10, 1).getTime(), archived: false,
@@ -160,12 +161,24 @@ test('переводы: даты на трёх языках', () => {
   assert.equal(formatRange(new Date(2026, 11, 1), new Date(2026, 11, 7)), '1 – 7 декабря');
 });
 
-test('эмодзи из старых данных становятся иконками', () => {
-  assert.equal(toGlyph('💧', 'star'), 'water');
-  assert.equal(toGlyph('✍️', 'star'), 'pencil');
-  assert.equal(toGlyph('briefcase', 'star'), 'briefcase');
-  assert.equal(toGlyph('🦄', 'star'), 'star');
-  assert.equal(toGlyph(undefined, 'folder'), 'folder');
+test('эмодзи и глифы из старых данных становятся иконками 3dicons', () => {
+  assert.equal(toIcon('💧', 'star'), 'cup');
+  assert.equal(toIcon('✍️', 'star'), 'pencil');
+  assert.equal(toIcon('briefcase', 'star'), 'travel');
+  assert.equal(toIcon('inbox-arrow-down', 'folder'), 'mail');
+  assert.equal(toIcon('leaf-off', 'tree'), 'tree');
+  assert.equal(toIcon('heart', 'star'), 'heart');
+  assert.equal(toIcon('🦄', 'star'), 'star');
+  assert.equal(toIcon('lightning-bolt', 'star'), 'star');
+  assert.equal(toIcon(undefined, 'folder'), 'folder');
+});
+
+test('у каждой иконки есть рендер в assets/icons3d и наоборот', () => {
+  const dir = new URL('../assets/icons3d/', import.meta.url);
+  for (const name of ICON_NAMES) assert.ok(existsSync(new URL(`${name}.webp`, dir)), name);
+  const files = readdirSync(dir).map((f) => f.replace(/\.webp$/, ''));
+  assert.deepEqual([...files].sort(), [...ICON_NAMES].sort());
+  for (const set of [LIST_ICONS, HABIT_ICONS, TREE_ICONS]) assert.equal(new Set(set).size, set.length);
 });
 
 /* ───────────── Быстрый ввод на английском и узбекском ───────────── */
