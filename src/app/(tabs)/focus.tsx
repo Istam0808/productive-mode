@@ -13,6 +13,7 @@ import type { TimerMode } from '@/lib/types';
 import { adjustTimer, pauseTimer, setTimerMode, setTimerTask, skipBreak, startTimer, stopTimer } from '@/store/actions';
 import { useNow } from '@/store/engine';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { font, typeScale, useTheme } from '@/theme';
 
 const MODES = [
@@ -38,7 +39,7 @@ export default function FocusScreen() {
   const color2 = isFocus ? '#3FA8FF' : t.accent;
 
   const task = timer.taskId ? d.tasks.find((x) => x.id === timer.taskId) : undefined;
-  const today = dayKey();
+  const today = useToday();
   const todaySessions = useMemo(() => d.sessions.filter((s) => dayKey(new Date(s.endedAt)) === today), [d.sessions, today]);
   const trees = todaySessions.filter((s) => s.success);
   const stat = d.daily[today];

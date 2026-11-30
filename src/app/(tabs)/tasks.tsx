@@ -9,13 +9,14 @@ import { Screen, ScreenHeader } from '@/components/Screen';
 import { showActions } from '@/components/Sheet';
 import { Checkbox, TaskRow } from '@/components/TaskRow';
 import { Button, Chip, EmptyState, IconButton, SectionHeader } from '@/components/ui';
-import { addDays, dayKey, formatDayLabel } from '@/lib/dates';
+import { addDays, formatDayLabel } from '@/lib/dates';
 import { tr as trNow } from '@/lib/i18n';
 import { LIST_ICONS, type IconName } from '@/lib/icons';
 import { sortTasks } from '@/lib/logic';
 import type { Task, TaskList } from '@/lib/types';
 import { addList, deleteList, deleteTask, toggleTask, updateList, updateTask } from '@/store/actions';
 import { useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { elevation, font, PALETTE, priorityColor, QUADRANTS, radius, useTheme } from '@/theme';
 
 type Filter = 'all' | 'upcoming' | 'nodate' | 'done' | string;
@@ -28,7 +29,7 @@ export default function TasksScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [editingList, setEditingList] = useState<TaskList | 'new' | null>(null);
-  const today = dayKey();
+  const today = useToday();
 
   const lists = useMemo(() => Object.fromEntries(d.lists.map((l) => [l.id, l])), [d.lists]);
   const listFilter = filter.startsWith('list:') ? filter.slice(5) : null;

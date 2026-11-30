@@ -5,6 +5,7 @@ import { addDays, dayKey } from '@/lib/dates';
 import { getLang, LANGS, pickLang, setLang, translate, tr, type Lang, type LangSetting, type Translate } from '@/lib/i18n';
 import { toIcon } from '@/lib/icons';
 import { uid } from '@/lib/id';
+import { readStored } from '@/lib/stored';
 import type { AppData, Habit, Settings, Task, TaskList, TimerState } from '@/lib/types';
 
 const STORAGE_KEY = 'productive-mode/data/v1';
@@ -152,6 +153,18 @@ const listeners = new Set<() => void>();
 const hydrateWaiters: (() => void)[] = [];
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Что пошло не так с хранилищем — интерфейс один раз предупредит об этом. */
+export type StorageIssue = 'read' | 'corrupt' | 'write';
+let storageIssue: StorageIssue | null = null;
+/** Сохранённое прочитать не удалось: пока не перезапустят, ничего не пишем, чтобы не затереть его. */
+let persistBlocked = false;
+
+function reportIssue(issue: StorageIssue) {
+  if (storageIssue) return;
+  storageIssue = issue;
+  emit();
+}
+
 export function getData(): AppData {
   return data;
 }
@@ -180,7 +193,7 @@ export function replaceData(next: AppData): void {
 }
 
 function schedulePersist() {
-  if (!hydrated) return;
+  if (!hydrated || persistBlocked) return;
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(flush, 250);
 }
@@ -190,11 +203,12 @@ export async function flush(): Promise<void> {
     clearTimeout(persistTimer);
     persistTimer = null;
   }
-  if (!hydrated) return;
+  if (!hydrated || persistBlocked) return;
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (e) {
     console.warn('Не удалось сохранить данные', e);
+    reportIssue('write');
   }
 }
 
@@ -233,12 +247,36 @@ export function migrate(raw: Partial<AppData>): AppData {
 
 export async function hydrate(): Promise<void> {
   if (hydrated) return;
+  let raw: string | null = null;
+  let readFailed = false;
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    data = syncLang(raw ? migrate(JSON.parse(raw)) : createDefault(true));
+    raw = await AsyncStorage.getItem(STORAGE_KEY);
   } catch (e) {
     console.warn('Не удалось прочитать данные', e);
-    data = createDefault(true);
+    readFailed = true;
+  }
+  const stored = readFailed ? null : readStored(raw, migrate);
+  if (stored?.kind === 'ok') {
+    data = syncLang(stored.data);
+  } else if (stored?.kind === 'empty') {
+    data = syncLang(createDefault(true));
+  } else {
+    // Данные где-то есть, но прочитать их не вышло. Демо-задачами их не заменяем:
+    // повреждённую строку откладываем в копию, а при сбое чтения не пишем вовсе.
+    if (stored?.kind === 'corrupt') {
+      console.warn('Сохранённые данные повреждены', stored.error);
+      try {
+        await AsyncStorage.setItem(`${STORAGE_KEY}/corrupt-${Date.now()}`, raw ?? '');
+      } catch (e) {
+        console.warn('Не удалось сохранить копию повреждённых данных', e);
+        persistBlocked = true;
+      }
+    } else {
+      persistBlocked = true;
+    }
+    // без копии повреждённое тоже не трогаем — для человека это та же «не удалось прочитать»
+    storageIssue = persistBlocked ? 'read' : 'corrupt';
+    data = syncLang(createDefault(false));
   }
   hydrated = true;
   emit();
@@ -273,6 +311,11 @@ export function useLang(): Lang {
 export function useT(): Translate {
   const lang = useLang();
   return (key, params) => translate(lang, key, params);
+}
+
+const getStorageIssue = () => storageIssue;
+export function useStorageIssue(): StorageIssue | null {
+  return useSyncExternalStore(subscribe, getStorageIssue, getStorageIssue);
 }
 
 const getHydrated = () => hydrated;

@@ -5,11 +5,13 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SheetHost } from '@/components/Sheet';
 import { ToastHost } from '@/components/Toast';
+import { tr as trNow } from '@/lib/i18n';
 import { useAppEngine } from '@/store/engine';
-import { hydrate, useHydrated, useT } from '@/store/store';
+import { hydrate, useHydrated, useStorageIssue, useT } from '@/store/store';
 import { font, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -27,6 +29,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  // сбой хранилища не должен проходить молча — иначе человек решит, что всё сохранилось
+  const storageIssue = useStorageIssue();
+  useEffect(() => {
+    if (ready && storageIssue) Alert.alert(trNow('storage.title'), trNow(`storage.${storageIssue}`));
+  }, [ready, storageIssue]);
 
   const navTheme = useMemo(() => {
     const base = t.dark ? DarkTheme : DefaultTheme;

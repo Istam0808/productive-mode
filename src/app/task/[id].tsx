@@ -10,13 +10,13 @@ import { addDays, combine, dayKey, formatDayLabel, formatMinutes, makeTime, pars
 import { uid } from '@/lib/id';
 import { getPermission, requestPermission } from '@/lib/notifications';
 import { repeatLabel } from '@/lib/parse';
-import type { Priority, Repeat, Task } from '@/lib/types';
+import { draftChanges, type TaskDraft } from '@/lib/task-draft';
+import type { Priority, Repeat } from '@/lib/types';
 import { addTask, deleteTask, setTimerTask, toggleSubtask, toggleTask, updateTask } from '@/store/actions';
 import { useNow } from '@/store/engine';
 import { getData, useData, useT } from '@/store/store';
+import { useToday } from '@/store/today';
 import { font, priorityColor, QUADRANTS, useTheme } from '@/theme';
-
-type Draft = Pick<Task, 'title' | 'notes' | 'listId' | 'priority' | 'dueDate' | 'dueTime' | 'reminder' | 'repeat' | 'subtasks' | 'estimate'>;
 
 const REMINDERS: (number | null)[] = [0, 5, 15, 30, 60, 1440, null];
 const REPEATS: Repeat[] = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
@@ -30,11 +30,13 @@ export default function TaskEditor() {
   const d = useData();
   const picker = useDateTimePicker();
   const nowMs = useNow(true, 30_000);
+  const today = useToday();
   const isNew = params.id === 'new';
   const existing = isNew ? undefined : d.tasks.find((x) => x.id === params.id);
 
-  const [draft, setDraft] = useState<Draft>(() => {
-    if (existing) return { ...existing };
+  // Черновик нужен только новой задаче. Существующая правится прямо в хранилище,
+  // поэтому экран всегда видит её свежей (повтор, «отложить» из уведомления и т. п.).
+  const [newDraft, setNewDraft] = useState<TaskDraft>(() => {
     const p = Number(params.priority);
     // время приходит из клетки расписания: «Неделя» → нажатие на 09:00
     const time = params.due && params.time && /^\d{2}:\d{2}$/.test(params.time) ? params.time : null;
@@ -51,6 +53,9 @@ export default function TaskEditor() {
       estimate: 0,
     };
   });
+  const draft: TaskDraft = existing ?? newDraft;
+  // название держим отдельно: пока поле пустое, в задаче остаётся последнее непустое
+  const [title, setTitle] = useState(() => existing?.title ?? '');
   const [subText, setSubText] = useState('');
   const [notifOff, setNotifOff] = useState(false);
 
@@ -68,30 +73,28 @@ export default function TaskEditor() {
   }
 
   /** У существующей задачи изменения сохраняются сразу, у новой — по кнопке «Добавить». */
-  const set = (patch: Partial<Draft>) => {
-    const next = { ...draft, ...patch };
-    if (next.dueTime && !next.dueDate) next.dueDate = dayKey();
-    if (!next.dueDate) {
-      next.dueTime = null;
-      next.repeat = 'none';
-    }
-    if (!next.dueTime) next.reminder = null;
-    else if (patch.dueTime && draft.dueTime === null && next.reminder === null) next.reminder = getData().settings.defaultReminder;
-    setDraft(next);
-    if (existing) updateTask(existing.id, next);
+  const set = (patch: Partial<TaskDraft>) => {
+    const changes = draftChanges(draft, patch, dayKey(), getData().settings.defaultReminder);
+    if (!Object.keys(changes).length) return;
+    // пишем только изменившиеся поля — устаревший снимок задачи не затрёт свежие данные
+    if (existing) updateTask(existing.id, changes);
+    else setNewDraft((prev) => ({ ...prev, ...changes }));
+  };
+
+  const changeTitle = (value: string) => {
+    setTitle(value);
+    const clean = value.trim();
+    if (existing && clean && clean !== existing.title) updateTask(existing.id, { title: clean });
   };
 
   const save = () => {
-    if (isNew) {
-      if (draft.title.trim()) addTask({ ...draft, title: draft.title.trim() });
-    } else if (existing && !draft.title.trim()) {
-      updateTask(existing.id, { title: existing.title });
-    }
+    const clean = title.trim();
+    if (isNew && clean) addTask({ ...newDraft, title: clean });
     router.back();
   };
 
   const remove = () =>
-    Alert.alert(tr('task.delete.title'), draft.title, [
+    Alert.alert(tr('task.delete.title'), title.trim() || existing?.title, [
       { text: tr('btn.cancel'), style: 'cancel' },
       {
         text: tr('btn.delete'),
@@ -110,9 +113,7 @@ export default function TaskEditor() {
     setSubText('');
   };
 
-  const today = dayKey();
   const reminderAt = draft.dueDate && draft.dueTime && draft.reminder !== null ? combine(draft.dueDate, draft.dueTime).getTime() - draft.reminder * 60_000 : null;
-  const live = existing ? d.tasks.find((x) => x.id === existing.id) ?? existing : undefined;
   const customDate = draft.dueDate && ![today, addDays(today, 1), addDays(today, 7)].includes(draft.dueDate);
   const customTime = draft.dueTime && !TIMES.includes(draft.dueTime);
 
@@ -137,14 +138,14 @@ export default function TaskEditor() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Card style={{ gap: 8 }}>
           <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            {live ? (
+            {existing ? (
               <View style={{ paddingTop: 6 }}>
-                <Checkbox done={live.done} color={priorityColor(t, draft.priority)} onPress={() => toggleTask(live.id)} />
+                <Checkbox done={existing.done} color={priorityColor(t, draft.priority)} onPress={() => toggleTask(existing.id)} />
               </View>
             ) : null}
             <TextInput
-              value={draft.title}
-              onChangeText={(title) => set({ title })}
+              value={title}
+              onChangeText={changeTitle}
               placeholder={tr('task.titlePh')}
               placeholderTextColor={t.faint}
               autoFocus={isNew}
@@ -171,10 +172,8 @@ export default function TaskEditor() {
                 size={20}
                 color={t.primary}
                 onPress={() => {
-                  if (existing) {
-                    toggleSubtask(existing.id, s.id);
-                    setDraft((p) => ({ ...p, subtasks: p.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) }));
-                  } else set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) });
+                  if (existing) toggleSubtask(existing.id, s.id);
+                  else set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) });
                 }}
               />
               <Text style={[styles.subText, { color: s.done ? t.faint : t.text }, s.done && { textDecorationLine: 'line-through' }]}>{s.title}</Text>
@@ -331,7 +330,7 @@ export default function TaskEditor() {
             {draft.estimate ? (
               <View style={styles.pomoRow}>
                 {Array.from({ length: Math.min(draft.estimate, 8) }, (_, i) => (
-                  <Icon3D key={i} name={i < (live?.pomodoros ?? 0) ? 'tick' : 'clock'} size={24} />
+                  <Icon3D key={i} name={i < (existing?.pomodoros ?? 0) ? 'tick' : 'clock'} size={24} />
                 ))}
               </View>
             ) : (
@@ -341,7 +340,7 @@ export default function TaskEditor() {
               {draft.estimate
                 ? `${draft.estimate} × ${tr('date.min', { n: getData().settings.focusMin })} = ${formatMinutes(draft.estimate * getData().settings.focusMin)}`
                 : tr('task.estimateQ')}
-              {live?.pomodoros ? ` · ${tr('task.pomosDone', { n: live.pomodoros })}` : ''}
+              {existing?.pomodoros ? ` · ${tr('task.pomosDone', { n: existing.pomodoros })}` : ''}
             </Text>
           </View>
           <Pressable onPress={() => set({ estimate: Math.min(12, draft.estimate + 1) })} style={[styles.stepBtn, { backgroundColor: t.cardAlt }]}>
@@ -364,11 +363,11 @@ export default function TaskEditor() {
             <Button title={tr('task.deleteBtn')} icon="trash-outline" variant="danger" onPress={remove} />
             <Text style={[styles.created, { color: t.faint }]}>
               {tr('task.created', { when: formatDayLabel(dayKey(new Date(existing.createdAt)), today).toLowerCase() })}
-              {live?.completedAt ? tr('task.completed', { when: formatDayLabel(dayKey(new Date(live.completedAt)), today).toLowerCase() }) : ''}
+              {existing?.completedAt ? tr('task.completed', { when: formatDayLabel(dayKey(new Date(existing.completedAt)), today).toLowerCase() }) : ''}
             </Text>
           </View>
         ) : (
-          <Button title={tr('quick.add')} icon="add" onPress={save} disabled={!draft.title.trim()} style={{ marginTop: 24 }} />
+          <Button title={tr('quick.add')} icon="add" onPress={save} disabled={!title.trim()} style={{ marginTop: 24 }} />
         )}
       </ScrollView>
       {picker.element}
